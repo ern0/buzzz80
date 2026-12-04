@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZX Spectrum 48K/128K Z80 Beeper Studio &amp; Reference</title>
+<style>
+  :root {
+    --bg: #111318;
+    --panel: #1a1d24;
+    --panel-alt: #222630;
+    --border: #323846;
+    --text: #e6e9ef;
+    --muted: #9aa3b2;
+    --accent: #00d8d6;
+    --spec-red: #d63031;
+    --spec-yellow: #fdcb6e;
+    --spec-green: #00b894;
+    --spec-cyan: #00cec9;
+    --key-white: #f4f6f9;
+    --key-white-hover: #dfe6e9;
+    --key-black: #1e222a;
+    --key-black-hover: #2d3340;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 24px 16px 64px;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .title-group h1 {
+    font-size: 1.55rem;
+    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rainbow-bar {
+    display: inline-flex;
+    height: 18px;
+    width: 36px;
+    transform: skewX(-20deg);
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .rainbow-bar span { flex: 1; }
+  .rb-r { background: #e74c3c; }
+  .rb-y { background: #f1c40f; }
+  .rb-g { background: #2ecc71; }
+  .rb-c { background: #00cec9; }
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin-top: 4px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 24px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  }
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .card-header h2 {
+    font-size: 1.15rem;
+    color: #fff;
+  }
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    background: var(--panel-alt);
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+  }
+  .control-group label {
+    color: var(--muted);
+    font-weight: 600;
+  }
+  select, button {
+    font-family: inherit;
+    font-size: 0.88rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  select {
+    background: var(--bg);
+    color: var(--text);
+  }
+  button.btn-primary {
+    background: var(--accent);
+    color: #0b1315;
+    font-weight: 700;
+    border-color: var(--accent);
+  }
+  button.btn-primary:hover { filter: brightness(1.1); }
+  button.btn-secondary {
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 600;
+  }
+  button.btn-secondary:hover { background: #2c313d; }
+  button.btn-danger {
+    background: rgba(214, 48, 49, 0.2);
+    color: #ff7675;
+    border-color: #d63031;
+    font-weight: 600;
+  }
+  button.btn-danger:hover { background: rgba(214, 48, 49, 0.35); }
+
+  .readout-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .readout-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .readout-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+  }
+  .readout-val {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+
+  .keyboard-wrapper {
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .note-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 8px;
+  }
+  .note-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    min-height: 92px;
+    text-align: center;
+    user-select: none;
+    position: relative;
+  }
+  .note-btn.natural {
+    background: var(--key-white);
+    color: #111318;
+    border-color: #b2bec3;
+  }
+  .note-btn.natural:hover { background: var(--key-white-hover); }
+  .note-btn.sharp {
+    background: var(--key-black);
+    color: #f4f6f9;
+    border-color: #485063;
+  }
+  .note-btn.sharp:hover { background: var(--key-black-hover); }
+  .note-btn.active {
+    outline: 3px solid var(--accent);
+    transform: translateY(2px);
+    box-shadow: 0 0 14px rgba(0, 216, 214, 0.55);
+  }
+  .note-name {
+    font-weight: 800;
+    font-size: 1rem;
+  }
+  .note-byte {
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 4px;
+    margin: 4px 0;
+  }
+  .natural .note-byte {
+    background: #dfe6e9;
+    color: #0984e3;
+  }
+  .sharp .note-byte {
+    background: #111318;
+    color: var(--accent);
+  }
+  .note-hz {
+    font-size: 0.72rem;
+    opacity: 0.8;
+  }
+
+  .tables-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 860px) {
+    .tables-grid { grid-template-columns: 1fr; }
+  }
+  .table-scroll {
+    max-height: 440px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  th, td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: var(--panel-alt);
+    color: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    font-weight: 600;
+  }
+  tr:hover td { background: rgba(255,255,255,0.03); }
+  .mono {
+    font-family: "SFMono-Regular", Consolas, monospace;
+  }
+  .code-block-wrap {
+    position: relative;
+    margin-bottom: 18px;
+  }
+  .code-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel-alt);
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--spec-yellow);
+  }
+  pre {
+    background: #0d0f13;
+    border: 1px solid var(--border);
+    border-radius: 0 0 8px 8px;
+    padding: 14px;
+    overflow-x: auto;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.84rem;
+    line-height: 1.48;
+    color: #dcdde1;
+  }
+  .copy-btn {
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    background: var(--panel);
+    color: var(--text);
+  }
+  .copy-btn:hover { background: #323846; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    font-size: 0.75rem;
+    border-radius: 4px;
+    background: rgba(0, 216, 214, 0.15);
+    color: var(--accent);
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-group">
+      <h1>
+        <span class="rainbow-bar"><span class="rb-r"></span><span class="rb-y"></span><span class="rb-g"></span><span class="rb-c"></span></span>
+        ZX Spectrum Z80 Beeper Studio
+      </h1>
+      <div class="subtitle">Interactive 1-bit ULA Port $FE Synthesizer, Byte Lookup Tables &amp; Z80 Assembly Source</div>
+    </div>
+    <span class="badge">Offline Standalone Edition</span>
+  </header>
+
+  <!-- INTERACTIVE SYNTHESIZER -->
+  <section class="card">
+    <div class="card-header">
+      <h2>1. Interactive ZX Spectrum Beeper Simulator</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-primary" id="btnPlayScale">&#9654; Play Major Scale</button>
+        <button class="btn-secondary" id="btnPlayArp">&#9654; Play Arpeggio</button>
+        <button class="btn-danger" id="btnStop">&#9632; Stop</button>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="control-group">
+        <label for="loopMode">Timing Loop:</label>
+        <select id="loopMode">
+          <option value="25">25 T-State Fast Loop (C#4–C6, High Precision)</option>
+          <option value="63">63 T-State Wide Loop (A2–C6, 3+ Octaves)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="cpuModel">Spectrum Model:</label>
+        <select id="cpuModel">
+          <option value="3500000">48K Spectrum (3.5000 MHz)</option>
+          <option value="3546900">128K / +2 / +3 (3.5469 MHz)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="noteDur">Duration:</label>
+        <select id="noteDur">
+          <option value="0.15">0.15s (Fast)</option>
+          <option value="0.25" selected>0.25s (Quarter)</option>
+          <option value="0.50">0.50s (Half)</option>
+          <option value="1.00">1.00s (Whole)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="readout-grid">
+      <div class="readout-box">
+        <div class="readout-label">Selected Note</div>
+        <div class="readout-val" id="roNote">A4</div>
+      </div>
+      <div class="readout-box">
+        <div class="readout-label">Delay Byte (L)</div>
+        <div class="readout-val" id="roByte">157 ($9D)</div>
+      </div>
+      <div class="readout-box">
+        <div class="readout-label">Duration (DE)</div>
+        <div class="readout-val" id="roDE">220 ($00DC)</div>
+      </div>
+      <div class="readout-box">
+        <div class="readout-label">Actual Z80 Freq</div>
+        <div class="readout-val" id="roFreq">440.03 Hz</div>
+      </div>
+      <div class="readout-box">
+        <div class="readout-label">Half-Cycle T-States</div>
+        <div class="readout-val" id="roTstates">3,977 T</div>
+      </div>
+    </div>
+
+    <div class="keyboard-wrapper">
+      <div class="note-grid" id="noteGrid"></div>
+    </div>
+  </section>
+
+  <!-- LOOKUP TABLES -->
+  <section class="card">
+    <div class="card-header">
+      <h2>2. Z80 Pitch &amp; Duration Lookup Tables (48K Spectrum @ 3.5 MHz)</h2>
+      <span class="badge">Formula: L = ((1,750,000 / Hz) - 52) / Loop_T</span>
+    </div>
+    <div class="tables-grid">
+      <div>
+        <h3 style="font-size:0.98rem; margin-bottom:8px; color:var(--accent);">A. 25 T-State Fast Loop (C#4 – C6)</h3>
+        <div class="table-scroll">
+          <table id="table25">
+            <thead>
+              <tr>
+                <th>Note</th>
+                <th>Target Hz</th>
+                <th>L (Dec)</th>
+                <th>L (Hex)</th>
+                <th>Actual Hz</th>
+                <th>DE (0.25s)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:0.98rem; margin-bottom:8px; color:var(--spec-yellow);">B. 63 T-State Wide Loop (A2 – C6)</h3>
+        <div class="table-scroll">
+          <table id="table63">
+            <thead>
+              <tr>
+                <th>Note</th>
+                <th>Target Hz</th>
+                <th>L (Dec)</th>
+                <th>L (Hex)</th>
+                <th>Actual Hz</th>
+                <th>DE (0.25s)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Z80 ASSEMBLY SOURCE -->
+  <section class="card">
+    <div class="card-header">
+      <h2>3. Ready-to-Assemble Z80 Source Code</h2>
+      <span class="badge">Assemble at ORG $8000 (32768)</span>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-header">
+        <span>Routine A: High-Precision Note Player (25 T-State Inner Loop, C#4–C6)</span>
+        <button class="copy-btn" onclick="copyCode('codeFast')">Copy ASM</button>
+      </div>
+      <pre id="codeFast">; =================================================================
+; ZX Spectrum High-Precision Note Player (25 T-state inner loop)
+; =================================================================
+; Assemble above $8000 (32768) to avoid ULA memory contention.
+;
+; Inputs for PLAY_NOTE_FAST:
+;   L  = Pitch delay value (1..255, covers C#4 to C6+)
+;   DE = Duration in half-cycles (2 * frequency * seconds)
+;   H  = Border color (0-7)
+; =================================================================
+
+        ORG $8000
+
+PLAY_NOTE_FAST:
+        DI                  ; Disable 50Hz interrupts for clean tone
+        LD C, $FE           ; ZX Spectrum ULA I/O port
+
+HALF_CYCLE_F:
+        LD A, H             ;  4 T-states: Load border color + speaker bit
+        OUT (C), A          ; 12 T-states: Write to port $FE
+        XOR %00010000       ;  7 T-states: Toggle Bit 4 (Speaker)
+        LD H, A             ;  4 T-states: Save updated state
+
+        LD B, L             ;  4 T-states: Reload 8-bit pitch counter
+DELAY_LOOP_F:               ; --- 25 T-states per iteration ---
+        NOP                 ;  4 T-states
+        NOP                 ;  4 T-states
+        NOP                 ;  4 T-states
+        DJNZ DELAY_LOOP_F   ; 13 T-states (loop) / 8 T-states (exit)
+
+        DEC DE              ;  6 T-states: Decrement duration counter
+        LD A, D             ;  4 T-states: Check if DE == 0
+        OR E                ;  4 T-states
+        JR NZ, HALF_CYCLE_F ; 12 T-states (loop) / 7 T-states (exit)
+
+        EI                  ; Re-enable interrupts
+        RET</pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-header">
+        <span>Routine B: Wide-Range Note Player &amp; Scale Table (63 T-State Loop, A2–C6)</span>
+        <button class="copy-btn" onclick="copyCode('codeWide')">Copy ASM</button>
+      </div>
+      <pre id="codeWide">; =================================================================
+; ZX Spectrum Wide-Range Note Player &amp; Data-Driven Scale Player
+; =================================================================
+; Inputs for PLAY_NOTE_WIDE:
+;   L  = Pitch delay value (1..255, covers A2 down to 110 Hz)
+;   DE = Duration in half-cycles (2 * frequency * seconds)
+;   H  = Border color (0-7)
+; =================================================================
+
+PLAY_SCALE:
+        LD IX, SCALE_DATA   ; Point IX to start of note table
+        LD H, 0             ; Border color = Black (0)
+
+NEXT_NOTE:
+        LD L, (IX+0)        ; Load 8-bit pitch delay (L)
+        LD A, L
+        OR A                ; Check if L == 0 (end marker)
+        RET Z               ; Return to BASIC/caller if finished
+
+        LD E, (IX+1)        ; Load 16-bit duration (DE)
+        LD D, (IX+2)
+
+        PUSH IX             ; Preserve table pointer
+        PUSH HL             ; Preserve border color in H
+        CALL PLAY_NOTE_WIDE ; Play the note
+        POP HL              ; Restore border color
+        POP IX              ; Restore table pointer
+
+        LD BC, 3            ; Advance pointer by 3 bytes
+        ADD IX, BC
+        JR NEXT_NOTE
+
+PLAY_NOTE_WIDE:
+        DI                  ; Disable 50Hz interrupts
+        LD C, $FE           ; ULA I/O port
+
+HALF_CYCLE_W:
+        LD A, H             ;  4 T-states: Load border color + speaker bit
+        OUT (C), A          ; 12 T-states: Output to ULA
+        XOR %00010000       ;  7 T-states: Toggle Bit 4 (Speaker)
+        LD H, A             ;  4 T-states: Save updated state
+
+        LD B, L             ;  4 T-states: Reload 8-bit pitch counter
+DELAY_LOOP_W:               ; --- 63 T-states per iteration ---
+        EX (SP), HL         ; 19 T-states: Burn cycles without touching registers
+        EX (SP), HL         ; 19 T-states: Restore HL
+        NOP                 ;  4 T-states
+        NOP                 ;  4 T-states
+        NOP                 ;  4 T-states
+        DJNZ DELAY_LOOP_W   ; 13 T-states (loop) / 8 T-states (exit)
+
+        DEC DE              ;  6 T-states: Decrement duration counter
+        LD A, D             ;  4 T-states: Check if DE == 0
+        OR E                ;  4 T-states
+        JR NZ, HALF_CYCLE_W ; 12 T-states (loop) / 7 T-states (exit)
+
+        EI                  ; Re-enable interrupts
+        RET
+
+; Format: DEFB pitch_L | DEFW duration_DE (0.25s per note @ 48K)
+SCALE_DATA:
+        DEFB 105 : DEFW 131 ; C4 (262.49 Hz)
+        DEFB 94  : DEFW 147 ; D4 (292.94 Hz)
+        DEFB 83  : DEFW 165 ; E4 (331.38 Hz)
+        DEFB 79  : DEFW 175 ; F4 (347.98 Hz)
+        DEFB 70  : DEFW 196 ; G4 (392.20 Hz)
+        DEFB 62  : DEFW 220 ; A4 (442.14 Hz)
+        DEFB 55  : DEFW 247 ; B4 (497.58 Hz)
+        DEFB 52  : DEFW 262 ; C5 (525.84 Hz)
+        DEFB 0              ; End of song marker</pre>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Chromatic notes from A2 (MIDI 45) to C6 (MIDI 84)
+  const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const ALL_NOTES = [];
+  for (let midi = 45; midi <= 84; midi++) {
+    const name = NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const isSharp = name.includes("#");
+    ALL_NOTES.push({ midi, name, freq, isSharp });
+  }
+
+  let audioCtx = null;
+  let activeOsc = null;
+  let seqTimeouts = [];
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function stopSound() {
+    seqTimeouts.forEach(t => clearTimeout(t));
+    seqTimeouts = [];
+    if (activeOsc) {
+      try { activeOsc.stop(); } catch (e) {}
+      activeOsc = null;
+    }
+    document.querySelectorAll(".note-btn.active").forEach(b => b.classList.remove("active"));
+  }
+
+  function calcZ80Params(targetFreq, cpuHz, loopTstates, durSec) {
+    const halfClock = cpuHz / 2;
+    let L = Math.round(((halfClock / targetFreq) - 52) / loopTstates);
+    if (L < 1) L = 1;
+    if (L > 255) L = 255;
+    const tHalf = 52 + (loopTstates * L);
+    const actualFreq = halfClock / tHalf;
+    const DE = Math.max(1, Math.round(2 * actualFreq * durSec));
+    return { L, tHalf, actualFreq, DE };
+  }
+
+  function toHex(num, pad = 2) {
+    return "$" + num.toString(16).toUpperCase().padStart(pad, "0");
+  }
+
+  function playBeep(noteObj, btnEl) {
+    initAudio();
+    if (activeOsc) {
+      try { activeOsc.stop(); } catch (e) {}
+    }
+
+    const cpuHz = parseInt(document.getElementById("cpuModel").value, 10);
+    const loopT = parseInt(document.getElementById("loopMode").value, 10);
+    const durSec = parseFloat(document.getElementById("noteDur").value);
+
+    const { L, tHalf, actualFreq, DE } = calcZ80Params(noteObj.freq, cpuHz, loopT, durSec);
+
+    // Update readout
+    document.getElementById("roNote").textContent = noteObj.name;
+    document.getElementById("roByte").textContent = `${L} (${toHex(L, 2)})`;
+    document.getElementById("roDE").textContent = `${DE} (${toHex(DE, 4)})`;
+    document.getElementById("roFreq").textContent = `${actualFreq.toFixed(2)} Hz`;
+    document.getElementById("roTstates").textContent = `${tHalf.toLocaleString()} T`;
+
+    // Visual highlight
+    document.querySelectorAll(".note-btn.active").forEach(b => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+
+    // 1-bit Square Wave Oscillator
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(actualFreq, audioCtx.currentTime);
+
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime + durSec - 0.015);
+    gain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + durSec);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + durSec);
+    activeOsc = osc;
+
+    osc.onended = () => {
+      if (btnEl) btnEl.classList.remove("active");
+    };
+  }
+
+  function renderKeyboard() {
+    const grid = document.getElementById("noteGrid");
+    grid.innerHTML = "";
+    const cpuHz = parseInt(document.getElementById("cpuModel").value, 10);
+    const loopT = parseInt(document.getElementById("loopMode").value, 10);
+
+    // 25 T-state covers C#4 (midi 61) to C6 (midi 84); 63 T-state covers A2 (midi 45) to C6 (midi 84)
+    const minMidi = loopT === 25 ? 61 : 45;
+    const notes = ALL_NOTES.filter(n => n.midi >= minMidi);
+
+    notes.forEach(note => {
+      const { L, actualFreq } = calcZ80Params(note.freq, cpuHz, loopT, 0.25);
+      const btn = document.createElement("button");
+      btn.className = `note-btn ${note.isSharp ? "sharp" : "natural"}`;
+      btn.dataset.name = note.name;
+      btn.innerHTML = `
+        <span class="note-name">${note.name}</span>
+        <span class="note-byte">L=${L} (${toHex(L, 2)})</span>
+        <span class="note-hz">${actualFreq.toFixed(1)} Hz</span>
+      `;
+      btn.addEventListener("click", () => {
+        stopSound();
+        playBeep(note, btn);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function playSequence(noteNames) {
+    stopSound();
+    const durSec = parseFloat(document.getElementById("noteDur").value);
+    const stepMs = (durSec + 0.03) * 1000;
+
+    noteNames.forEach((nName, idx) => {
+      const t = setTimeout(() => {
+        const noteObj = ALL_NOTES.find(n => n.name === nName);
+        const btnEl = document.querySelector(`.note-btn[data-name="${nName}"]`);
+        if (noteObj) playBeep(noteObj, btnEl);
+      }, idx * stepMs);
+      seqTimeouts.push(t);
+    });
+  }
+
+  function populateTables() {
+    const tbody25 = document.querySelector("#table25 tbody");
+    const tbody63 = document.querySelector("#table63 tbody");
+
+    ALL_NOTES.forEach(note => {
+      // Table 25 (C#4 to C6)
+      if (note.midi >= 61) {
+        const p25 = calcZ80Params(note.freq, 3500000, 25, 0.25);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${note.name}</strong></td>
+          <td class="mono">${note.freq.toFixed(2)} Hz</td>
+          <td class="mono" style="color:var(--accent);font-weight:700;">${p25.L}</td>
+          <td class="mono">${toHex(p25.L, 2)}</td>
+          <td class="mono">${p25.actualFreq.toFixed(2)} Hz</td>
+          <td class="mono">${p25.DE}</td>
+        `;
+        tbody25.appendChild(tr);
+      }
+
+      // Table 63 (A2 to C6)
+      const p63 = calcZ80Params(note.freq, 3500000, 63, 0.25);
+      const tr63 = document.createElement("tr");
+      tr63.innerHTML = `
+        <td><strong>${note.name}</strong></td>
+        <td class="mono">${note.freq.toFixed(2)} Hz</td>
+        <td class="mono" style="color:var(--spec-yellow);font-weight:700;">${p63.L}</td>
+        <td class="mono">${toHex(p63.L, 2)}</td>
+        <td class="mono">${p63.actualFreq.toFixed(2)} Hz</td>
+        <td class="mono">${p63.DE}</td>
+      `;
+      tbody63.appendChild(tr63);
+    });
+  }
+
+  function copyCode(id) {
+    const text = document.getElementById(id).innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      alert("Z80 Assembly code copied to clipboard!");
+    });
+  }
+
+  document.getElementById("loopMode").addEventListener("change", () => {
+    stopSound();
+    renderKeyboard();
+  });
+  document.getElementById("cpuModel").addEventListener("change", () => {
+    stopSound();
+    renderKeyboard();
+  });
+
+  document.getElementById("btnPlayScale").addEventListener("click", () => {
+    const loopT = parseInt(document.getElementById("loopMode").value, 10);
+    if (loopT === 25) {
+      playSequence(["D4", "E4", "F#4", "G4", "A4", "B4", "C#5", "D5", "E5", "F#5", "G5", "A5", "B5", "C6"]);
+    } else {
+      playSequence(["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6"]);
+    }
+  });
+
+  document.getElementById("btnPlayArp").addEventListener("click", () => {
+    const loopT = parseInt(document.getElementById("loopMode").value, 10);
+    if (loopT === 25) {
+      playSequence(["A4", "C#5", "E5", "A5", "E5", "C#5", "A4"]);
+    } else {
+      playSequence(["A2", "C4", "E4", "A4", "C5", "E5", "A5"]);
+    }
+  });
+
+  document.getElementById("btnStop").addEventListener("click", stopSound);
+
+  // Initialize
+  renderKeyboard();
+  populateTables();
+</script>
+</body>
+</html>
