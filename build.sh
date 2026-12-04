@@ -5,6 +5,7 @@ set -e
 function main {
     BASE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
+    cd player
     build_sna beep
     build_bin beep 0x0000
 }
