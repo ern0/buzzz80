@@ -1,4 +1,4 @@
-; ZX Spectrum beeper player, 3.5 MHz, timing only (no interrupts)
+; ZX Spectrum / Southern Cross player, 3.5 MHz, timing only (no interrupts)
 ; assemble: z80asm -o beeper.bin beeper.asm
 
 BEEPER: equ $fe
@@ -496,64 +496,5 @@ inner_delay_table:
         dw 17*2048+11  ; as7  3729.31 Hz
         dw 15*2048+10  ; b7   3951.07 Hz
 
-; ------------------------------------------------------------
-; music data
-; ------------------------------------------------------------
+; Example music data follows when the source files are assembled together.
 music_data:
-
-        db SET_DELAY + 100
-        db rest
-
-        db SET_DELAY + 1
-        db c4 + stac0
-        db e4 + stac0
-        db g4 + stac0
-        db g4 + stac0
-        db SET_DELAY + 60
-        db rest
-
-        db SET_DELAY + 1
-        db c4 + stac0
-        db e4 + stac0
-        db g4 + stac0
-        db g4 + stac0
-        db SET_DELAY + 15
-        db rest
-        db MUSIC_LOOP, ((3 -2) * 16) + (7 -1)
-
-        db SET_DELAY + 1
-        db c4 + stac0
-        db e4 + stac0
-        db a4 + stac0
-        db a4 + stac0
-        db SET_DELAY + 60
-        db rest
-        db MUSIC_LOOP, ((2 -2) * 16) + (7 -1)
-
-        db SET_DELAY + 1
-        db c4 + stac0
-        db e4 + stac0
-        db b4 + stac0
-        db b4 + stac0
-        db SET_DELAY + 60
-        db rest
-
-        db SET_DELAY + 1
-        db c4 + stac0
-        db e4 + stac0
-        db g4 + stac0
-        db g4 + stac0
-        db SET_DELAY + 60
-        db rest
-
-        db SET_DELAY + 2
-        db c4 + stac0
-        db a4 + stac0
-        db e4 + stac0
-        db a4 + stac0
-        db MUSIC_LOOP, ((8 -2) * 16) + (5 -1)
-
-        db SET_DELAY + 60
-        db rest
-
-        db MUSIC_END

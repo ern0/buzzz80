@@ -1,3 +1,3 @@
 # buzzz80
 
-Music player for Z80 board, without interrupts
+Music player for Southern Cross Z80 board, without interrupts, MIDI source
