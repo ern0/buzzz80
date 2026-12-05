@@ -22,7 +22,6 @@ STACK_TOP   := 0xFF40
 SNA_BUILDER := $(PLAYER_DIR)/util/build-sna.py
 
 Z80ASM      := z80asm
-PYTHON      := python3
 WC          := wc
 
 .PHONY: all example1 sna bin clean
@@ -36,7 +35,7 @@ sna: $(SONG_SNAS)
 bin: $(SONG_BINS)
 
 $(BIN_OUT_DIR)/%.ram.bin: $(PLAYER_SRC) $(SRC_DIR)/%.song.asm
-	@echo "[*] Assembling $< + $*.song.asm at $(BIN_ORG)..."
+	@echo "[*] Assembling player.asm + $*.song.asm at $(BIN_ORG)..."
 	@set -e; \
 	mkdir -p "$(@D)"; \
 	tmp="$@.tmp.asm"; normalized="$$tmp.norm"; \
@@ -46,10 +45,10 @@ $(BIN_OUT_DIR)/%.ram.bin: $(PLAYER_SRC) $(SRC_DIR)/%.song.asm
 	  | sed -E 's/^([[:space:]]*)([[:alnum:]_]+)([[:space:]]+)([Ee][Qq][Uu])/\1\2:\3\4/' > "$$normalized"; \
 	$(Z80ASM) -o "$@" -i "$$normalized"; \
 	size=$$($(WC) -c < "$@"); size=$$(echo "$$size" | tr -d ' '); \
-	echo "[*]  $@ size: $$size bytes"
+	echo "[*]  $(@F) size: $$size bytes"
 
 $(SNA_OUT_DIR)/%.sna: $(PLAYER_SRC) $(SRC_DIR)/%.song.asm $(SNA_BUILDER)
-	@echo "[*] Assembling $< + $*.song.asm at $(SNA_ORG)..."
+	@echo "[*] Assembling player.asm + $*.song.asm at $(SNA_ORG)..."
 	@set -e; \
 	mkdir -p "$(@D)"; \
 	tmp="$@.tmp.asm"; normalized="$$tmp.norm"; bin="$@.tmp.bin"; \
@@ -57,9 +56,11 @@ $(SNA_OUT_DIR)/%.sna: $(PLAYER_SRC) $(SRC_DIR)/%.song.asm $(SNA_BUILDER)
 	cat "$(PLAYER_SRC)" "$(SRC_DIR)/$*.song.asm" > "$$tmp"; \
 	sed -E 's/^([[:space:]]*)([[:alnum:]_]+)([[:space:]]+)([Ee][Qq][Uu])/\1\2:\3\4/' "$$tmp" > "$$normalized"; \
 	$(Z80ASM) -o "$$bin" -i "$$normalized"; \
-	$(PYTHON) "$(SNA_BUILDER)" "$$bin" "$@" $(SNA_ORG) $(STACK_TOP); \
+	"$(SNA_BUILDER)" "$$bin" "$@" $(SNA_ORG) $(STACK_TOP) >/dev/null; \
 	size=$$($(WC) -c < "$$bin"); size=$$(echo "$$size" | tr -d ' '); \
-	echo "[*]  $@ source binary size: $$size bytes"
+	echo "[*]  $(@F) source binary size: $$size bytes"; \
+	snapshot_size=$$($(WC) -c < "$@"); snapshot_size=$$(echo "$$snapshot_size" | tr -d ' '); \
+	echo "[*]  Build complete: $(@F) ($$snapshot_size bytes)"
 
 clean:
 	rm -f $(SONG_BINS) $(SONG_SNAS) $(PLAYER_DIR)/bin/*.tmp.*

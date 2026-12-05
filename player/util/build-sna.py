@@ -1,4 +1,5 @@
-# build-sna.py
+#!/usr/bin/env python3
+
 import sys, struct
 
 bin_path, sna_path, start, sp = (
