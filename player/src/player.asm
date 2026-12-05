@@ -8,7 +8,8 @@ STAC_BIT:     equ 6     ; bit 6 of note: staccato flag
 stac0:        equ 0
 stac1:        equ 1 << STAC_BIT
 
-SET_DELAY:    equ $80   ; music data: SET_DELAY + 0..125
+SET_DELAY:    equ $80   ; music data: SET_DELAY + 0..124
+MUSIC_STAC:   equ $fd   ; music data: set staccato_len, value byte follows
 MUSIC_LOOP:   equ $fe   ; music data: loop, parameter byte follows
 MUSIC_END:    equ $ff   ; music data: end mark
 LOOP_INACTIVE: equ $ff  ; loop_counter value: no active loop
@@ -92,7 +93,8 @@ start:
 ; play_music
 ; in:  hl = music data
 ;      $00..$7f : note, played for global_delay * 10 ms
-;      $80..$fd : set global_delay to value & $7f
+;      $80..$fc : set global_delay to value & $7f
+;      $fd, n   : set staccato_len to n (10 ms units)
 ;      $fe, n   : loop; the body is played (high nibble + 2)
 ;                 times and is (low nibble + 1) bytes long
 ;                 loops can't nest
@@ -110,6 +112,8 @@ play_music_next:
         ret z
         cp MUSIC_LOOP
         jr z,play_music_loop
+        cp MUSIC_STAC
+        jr z,play_music_stac
         bit 7,a
         jr z,play_music_note
         and $7f
@@ -122,6 +126,12 @@ play_music_note:
         ld b,(hl)               ; b = duration, a = note
         call play_note          ; blocks for the whole duration
         pop hl
+        jr play_music_next
+
+play_music_stac:
+        ld a,(hl)               ; a = new staccato length
+        inc hl
+        ld (staccato_len),a
         jr play_music_next
 
 play_music_loop:
@@ -496,5 +506,5 @@ inner_delay_table:
         dw 17*2048+11  ; as7  3729.31 Hz
         dw 15*2048+10  ; b7   3951.07 Hz
 
-; Example music data follows when the source files are assembled together.
+; Music data follows when the source files are assembled together.
 music_data:

@@ -2,11 +2,184 @@
 
 import sys
 import os
+import struct
+from dataclasses import dataclass
+
+
+@dataclass
+class Note:
+    """A single note with pitch, start time (10ms units), and length (10ms units)."""
+    pitch: int
+    start: int
+    length: int
+
+    @property
+    def end(self) -> int:
+        return self.start + self.length
+
+    def __repr__(self):
+        return f"Note(pitch={self.pitch}, start={self.start}, length={self.length})"
+
+
+@dataclass
+class RawNote:
+    """A note as read from MIDI, in ticks (pitch, on_tick, off_tick)."""
+    pitch: int
+    on_tick: int
+    off_tick: int
+
+    def to_note(self, tick_to_10ms) -> Note:
+        start = tick_to_10ms(self.on_tick)
+        end = tick_to_10ms(self.off_tick)
+        length = end - start
+        if length <= 0:
+            length = 1
+        return Note(pitch=self.pitch, start=start, length=length)
+
 
 class MidiConverter:
 
-    def main(self):
+    def read_varlen(self, data, pos):
+        """Read a MIDI variable-length quantity. Returns (value, new_pos)."""
+        value = 0
+        while True:
+            b = data[pos]
+            pos += 1
+            value = (value << 7) | (b & 0x7F)
+            if not (b & 0x80):
+                break
+        return value, pos
 
+    def parse_midi(self):
+        with open(self.midi_file_name, "rb") as f:
+            data = f.read()
+
+        # --- Header chunk ---
+        if data[0:4] != b'MThd':
+            raise ValueError("Not a MIDI file (missing MThd)")
+        header_len = struct.unpack(">I", data[4:8])[0]
+        fmt, ntrks, division = struct.unpack(">HHH", data[8:14])
+        pos = 8 + header_len
+
+        #print(f"Format {fmt}, {ntrks} track(s), division {division}")
+
+        tempo_events = []  # (abs_tick, us_per_quarter)
+        raw_notes = []     # list of RawNote
+
+        # --- Track chunks ---
+        for trk_idx in range(ntrks):
+            if data[pos:pos+4] != b'MTrk':
+                raise ValueError(f"Missing MTrk at track {trk_idx}")
+            trk_len = struct.unpack(">I", data[pos+4:pos+8])[0]
+            pos += 8
+            end_pos = pos + trk_len
+            abs_tick = 0
+            running_status = None
+            open_notes = {}  # (channel, pitch) -> abs_tick_on
+
+            while pos < end_pos:
+                delta, pos = self.read_varlen(data, pos)
+                abs_tick += delta
+
+                status = data[pos]
+                if status & 0x80:
+                    pos += 1
+                    running_status = status
+                else:
+                    status = running_status
+
+                if status is None:
+                    raise ValueError("Data byte with no running status")
+
+                event_type = status & 0xF0
+                channel = status & 0x0F
+
+                if status == 0xFF:
+                    meta_type = data[pos]; pos += 1
+                    meta_len, pos = self.read_varlen(data, pos)
+                    meta_data = data[pos:pos+meta_len]; pos += meta_len
+                    if meta_type == 0x51 and meta_len == 3:
+                        us_per_quarter = (meta_data[0] << 16) | (meta_data[1] << 8) | meta_data[2]
+                        tempo_events.append((abs_tick, us_per_quarter))
+                    elif meta_type == 0x2F:
+                        break
+                elif status in (0xF0, 0xF7):
+                    sysex_len, pos = self.read_varlen(data, pos)
+                    pos += sysex_len
+                elif event_type == 0x90:
+                    pitch = data[pos]; vel = data[pos+1]; pos += 2
+                    if vel > 0:
+                        open_notes[(channel, pitch)] = abs_tick
+                    else:
+                        self._close_note(open_notes, raw_notes, channel, pitch, abs_tick)
+                elif event_type == 0x80:
+                    pitch = data[pos]; data[pos+1]; pos += 2
+                    self._close_note(open_notes, raw_notes, channel, pitch, abs_tick)
+                elif event_type in (0xA0, 0xB0, 0xE0):
+                    pos += 2
+                elif event_type in (0xC0, 0xD0):
+                    pos += 1
+                else:
+                    raise ValueError(f"Unknown status 0x{status:02X}")
+
+            # Close any notes still open at end of track
+            for (ch, pitch), on_tick in list(open_notes.items()):
+                self._close_note(open_notes, raw_notes, ch, pitch, abs_tick)
+
+            pos = end_pos
+
+        # --- Convert ticks to 10 ms units using tempo map ---
+        tempo_events.sort()
+        if not tempo_events or tempo_events[0][0] != 0:
+            tempo_events.insert(0, (0, 500000))
+
+        # Build tempo map
+        tempo_map = []
+        for t, us in tempo_events:
+            if tempo_map and tempo_map[-1][0] == t:
+                tempo_map[-1] = (t, us)
+            else:
+                tempo_map.append((t, us))
+
+        def tick_to_10ms(tick):
+            us_total = 0.0
+            last_tick = 0
+            us_per_quarter = tempo_map[0][1]
+            for (seg_tick, seg_us) in tempo_map:
+                if tick <= seg_tick:
+                    break
+                end = min(tick, seg_tick)
+                ticks = end - last_tick
+                us_total += ticks * us_per_quarter / division
+                last_tick = seg_tick
+                us_per_quarter = seg_us
+            if tick > last_tick:
+                us_total += (tick - last_tick) * us_per_quarter / division
+            return int(round(us_total / 10000.0))
+
+        # Convert RawNote -> Note and sort
+        notes = [rn.to_note(tick_to_10ms) for rn in raw_notes]
+        notes.sort(key=lambda n: (n.start, n.pitch))
+        self.notes = notes
+
+    def _close_note(self, open_notes, raw_notes, channel, pitch, off_tick):
+        key = (channel, pitch)
+        if key in open_notes:
+            on_tick = open_notes.pop(key)
+            raw_notes.append(RawNote(pitch=pitch, on_tick=on_tick, off_tick=off_tick))
+
+    def round(self, value):
+
+        if value % 2 == 0:
+            return value
+        else:
+            return value + 1
+
+    def dump(self, text):
+
+        self.file.write(f"\tdb {text}\n")
+
+    def main(self):
         if len(sys.argv) < 3:
             name = os.path.basename(sys.argv[0])
             print(f"usage: {name} <song.mid> <song.asm>")
@@ -14,12 +187,56 @@ class MidiConverter:
 
         self.midi_file_name = sys.argv[1]
         self.asm_file_name = sys.argv[2]
+        self.notes = []
 
+        self.parse_midi()
 
+        #print(f"Parsed {len(self.notes)} notes")
 
-        with open(self.asm_file_name, "w") as f:
-            f.write(f"db \"{self.midi_file_name} -> {self.asm_file_name}\"\n")
-        #     f.write("\tdb MUSIC_END\n")
+        min_delay = None
+        for i, note in enumerate(self.notes):
+            try:
+                next_note = self.notes[i + 1]
+                delay = self.round(next_note.start - note.end)
+            except IndexError:
+                delay = 0
+
+            note.delay = delay
+            note.full = self.round(note.length + delay)
+            note.length = self.round(note.length)
+
+            if min_delay is None or delay < min_delay and delay > 0:
+                min_delay = delay
+
+        last_length = None
+        corr = -44
+
+        self.file = open(self.asm_file_name, "w")
+
+        self.dump(f"MUSIC_STAC, {min_delay}")
+
+        for i, note in enumerate(self.notes):
+
+            if note.delay == min_delay:
+                eff_len = note.full
+                if last_length != eff_len:
+                    self.dump(f"SET_DELAY + {eff_len}")
+                self.dump(f"{note.pitch + corr} + stac1")
+
+            else:
+                eff_len = note.length
+                if last_length != eff_len:
+                    self.dump(f"SET_DELAY + {eff_len}")
+                self.dump(f"{note.pitch + corr} + stac0")
+                if last_length != note.delay:
+                    self.dump(f"SET_DELAY + {note.delay}")
+                self.dump("rest")
+
+            last_length = eff_len
+
+            # self.file.write(f"pi={note.pitch} full={note.full} length={note.length} delay={note.delay}\n")
+
+        self.dump("MUSIC_END")
 
 if __name__ == "__main__":
     (MidiConverter()).main()
