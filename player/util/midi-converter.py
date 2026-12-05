@@ -179,6 +179,10 @@ class MidiConverter:
 
         self.file.write(f"\tdb {text}\n")
 
+    def comment(self, text):
+
+        self.file.write(f"; {text}\n")
+
     def main(self):
         if len(sys.argv) < 3:
             name = os.path.basename(sys.argv[0])
@@ -217,6 +221,8 @@ class MidiConverter:
 
         for i, note in enumerate(self.notes):
 
+            self.comment(f"{i} ------------------------------")
+
             if note.delay == min_delay:
                 eff_len = note.full
                 if last_length != eff_len:
@@ -230,10 +236,11 @@ class MidiConverter:
                 self.dump(f"{note.pitch + corr} + stac0")
                 if last_length != note.delay:
                     self.dump(f"SET_DELAY + {note.delay}")
-                self.dump("rest")
+                if eff_len != 0:
+                    self.dump("rest")
 
+            print(f"i={i} pi={note.pitch} full={note.full} length={note.length} delay={note.delay} eff={eff_len}")
             last_length = eff_len
-            print(f"i={i} pi={note.pitch} full={note.full} length={note.length} delay={note.delay}")
 
         self.dump("MUSIC_END")
 
