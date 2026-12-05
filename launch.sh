@@ -4,5 +4,5 @@ clear
 BASE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
 /Applications/Fuse.app/Contents/MacOS/Fuse \
-    --snapshot "$BASE/player/bin/intl.sna"
+    --snapshot "$BASE/player/bin/dev.sna"
 

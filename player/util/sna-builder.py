@@ -50,4 +50,4 @@ with open(sna_path, "wb") as f:
     f.write(header)
     f.write(ram)
 
-print(f"[*]  Build complete: {sna_path} ({len(header) + len(ram)} bytes)")
+#print(f"[*]  Build complete: {sna_path} ({len(header) + len(ram)} bytes)")
