@@ -4,6 +4,8 @@
 
 ### The project
 
+![](board.jpg)
+
 At the retro club, Ricsi showed everyone his Southern Cross Z80 board,
 which he'll soon assemble: 8 Kbyte ROM, 8 Kbyte RAM,
 a calculator keyboard, a 6-digit display.

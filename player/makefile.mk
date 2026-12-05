@@ -4,35 +4,45 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 
-ROOT        := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
-PLAYER_DIR  := $(ROOT)/player
-SRC_DIR     := $(PLAYER_DIR)/src
-PLAYER_SRC  := $(SRC_DIR)/player.asm
-BIN_OUT_DIR := $(PLAYER_DIR)/bin
-SNA_OUT_DIR := $(PLAYER_DIR)/bin
-SONG_SRCS   := $(wildcard $(SRC_DIR)/*.song.asm)
-SONG_NAMES  := $(patsubst %.song.asm,%,$(notdir $(SONG_SRCS)))
-SONG_BINS   := $(addprefix $(BIN_OUT_DIR)/,$(addsuffix .ram.bin,$(SONG_NAMES)))
-SONG_SNAS   := $(addprefix $(SNA_OUT_DIR)/,$(addsuffix .sna,$(SONG_NAMES)))
+ROOT           := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+PLAYER_DIR     := $(ROOT)/player
+SRC_DIR        := $(PLAYER_DIR)/src
+MIDI_DIR       := $(PLAYER_DIR)/midi
+PLAYER_SRC     := $(SRC_DIR)/player.asm
+BIN_OUT_DIR    := $(PLAYER_DIR)/bin
+SNA_OUT_DIR    := $(PLAYER_DIR)/bin
+MIDI_FILES     := $(wildcard $(MIDI_DIR)/*.mid)
+MIDI_SONG_SRCS := $(patsubst $(MIDI_DIR)/%.mid,$(SRC_DIR)/%.song.asm,$(MIDI_FILES))
+SONG_SRCS      := $(wildcard $(SRC_DIR)/*.song.asm)
+SONG_NAMES     := $(sort $(patsubst %.song.asm,%,$(notdir $(SONG_SRCS))) $(basename $(notdir $(MIDI_FILES))))
+SONG_BINS      := $(addprefix $(BIN_OUT_DIR)/,$(addsuffix .ram.bin,$(SONG_NAMES)))
+SONG_SNAS      := $(addprefix $(SNA_OUT_DIR)/,$(addsuffix .sna,$(SONG_NAMES)))
 
-BIN_ORG     := 0x2000
-BIN_ORG_ASM := $$2000
-SNA_ORG     := 0x8000
-STACK_TOP   := 0xFF40
-SNA_BUILDER := $(PLAYER_DIR)/util/build-sna.py
+BIN_ORG        := 0x2000
+BIN_ORG_ASM    := $$2000
+SNA_ORG        := 0x8000
+STACK_TOP      := 0xFF40
+SNA_BUILDER    := $(PLAYER_DIR)/util/sna-builder.py
+MIDI_CONVERTER := $(PLAYER_DIR)/util/midi-converter.py
 
 Z80ASM      := z80asm
+PYTHON      := python3
 WC          := wc
 
-.PHONY: all example1 sna bin clean
+.PHONY: all example1 sna bin midi clean
 
 all: $(SONG_SNAS) $(SONG_BINS)
-
-# Keep the convenient named target for the first example.
-example1: $(SNA_OUT_DIR)/example1.sna $(BIN_OUT_DIR)/example1.ram.bin
-
 sna: $(SONG_SNAS)
 bin: $(SONG_BINS)
+midi: $(MIDI_SONG_SRCS)
+
+# Keep generated assembly as a useful intermediate for later builds.
+.SECONDARY: $(MIDI_SONG_SRCS)
+
+$(SRC_DIR)/%.song.asm: $(MIDI_DIR)/%.mid $(MIDI_CONVERTER)
+	@echo "[*] Converting $(notdir $<) to $(@F)..."
+	@mkdir -p "$(@D)"
+	@$(PYTHON) "$(MIDI_CONVERTER)" "$<" "$@"
 
 $(BIN_OUT_DIR)/%.ram.bin: $(PLAYER_SRC) $(SRC_DIR)/%.song.asm
 	@echo "[*] Assembling player.asm + $*.song.asm at $(BIN_ORG)..."
