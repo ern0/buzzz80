@@ -15,8 +15,11 @@ class MidiConverter:
         self.midi_file_name = sys.argv[1]
         self.asm_file_name = sys.argv[2]
 
+
+
         with open(self.asm_file_name, "w") as f:
-            f.write("\tdb MUSIC_END\n")
+            f.write(f"db \"{self.midi_file_name} -> {self.asm_file_name}\"\n")
+        #     f.write("\tdb MUSIC_END\n")
 
 if __name__ == "__main__":
     (MidiConverter()).main()
