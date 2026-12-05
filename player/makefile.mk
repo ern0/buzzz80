@@ -25,7 +25,8 @@ all: $(BUNDLE_BINS) $(BUNDLE_SNAS)
 define BUNDLE_RULES
 
 $(TMP_DIR)/song/$(1)/%.asm: \
-		$(MIDI_DIR)/$(1)/%.mid $(MIDI_CONVERTER)
+		$(MIDI_DIR)/$(1)/%.mid \
+		$(MIDI_CONVERTER)
 	@echo converting $$(notdir $$<)
 	@mkdir -p $$(@D)
 	@$(MIDI_CONVERTER) $$< $$@

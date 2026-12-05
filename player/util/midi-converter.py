@@ -233,8 +233,7 @@ class MidiConverter:
                 self.dump("rest")
 
             last_length = eff_len
-
-            # self.file.write(f"pi={note.pitch} full={note.full} length={note.length} delay={note.delay}\n")
+            print(f"i={i} pi={note.pitch} full={note.full} length={note.length} delay={note.delay}")
 
         self.dump("MUSIC_END")
 
