@@ -1,7 +1,5 @@
 ; ZX Spectrum / Southern Cross player, 3.5 MHz, timing only (no interrupts)
-; assemble: z80asm -o beeper.bin beeper.asm
 
-BEEPER: equ $fe
 PITCH_MASK:   equ $3f   ; bits 0-5 of note: pitch
 STAC_BIT:     equ 6     ; bit 6 of note: staccato flag
                         ; bit 7 of note: clear (music commands)
@@ -79,15 +77,6 @@ gs7:    equ 60
 a7:     equ 61
 as7:    equ 62
 b7:     equ 63
-
-        org $8000
-
-start:
-        di
-        ld hl,music_data
-        call play_music
-        ei
-        ret
 
 ; ------------------------------------------------------------
 ; play_music

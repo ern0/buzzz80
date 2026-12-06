@@ -194,8 +194,9 @@ class MidiConverter:
         self.notes = []
 
         self.parse_midi()
-
         #print(f"Parsed {len(self.notes)} notes")
+
+        self.file = open(self.asm_file_name, "w")
 
         min_delay = None
         for i, note in enumerate(self.notes):
@@ -211,36 +212,38 @@ class MidiConverter:
 
             if min_delay is None or delay < min_delay and delay > 0:
                 min_delay = delay
-
-        last_length = None
-        corr = -44
-
-        self.file = open(self.asm_file_name, "w")
-
         self.dump(f"MUSIC_STAC, {min_delay}")
 
+        pitch_correction = -44
+        actual_length = 1
         for i, note in enumerate(self.notes):
 
             self.comment(f"{i} ------------------------------")
 
             if note.delay == min_delay:
-                eff_len = note.full
-                if last_length != eff_len:
-                    self.dump(f"SET_DELAY + {eff_len}")
-                self.dump(f"{note.pitch + corr} + stac1")
-
+                req_length = note.full
+                req_stac = 1
             else:
-                eff_len = note.length
-                if last_length != eff_len:
-                    self.dump(f"SET_DELAY + {eff_len}")
-                self.dump(f"{note.pitch + corr} + stac0")
-                if last_length != note.delay:
-                    self.dump(f"SET_DELAY + {note.delay}")
-                if eff_len != 0:
-                    self.dump("rest")
+                req_length = note.length
+                req_stac = 0
 
-            print(f"i={i} pi={note.pitch} full={note.full} length={note.length} delay={note.delay} eff={eff_len}")
-            last_length = eff_len
+            if actual_length != req_length:
+                self.dump(f"SET_DELAY + {req_length} ; A")
+                actual_length = req_length
+
+            self.dump(f"{note.pitch + pitch_correction} + stac{req_stac}")
+
+            if req_stac == 0 and note.delay != 0:
+                if note.delay != actual_length:
+                    self.dump(f"SET_DELAY + {note.delay} ; B")
+                    actual_length = note.delay
+
+                self.dump(f"rest")
+
+
+            # print(f"i={i} pi={note.pitch} full={note.full} length={note.length} delay={note.delay}")
+
+        self.comment(f"---------------------------------")
 
         self.dump("MUSIC_END")
 

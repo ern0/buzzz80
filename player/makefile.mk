@@ -5,12 +5,15 @@ MIDI_DIR       := $(PLAYER_DIR)/midi
 OUT_DIR        := $(PLAYER_DIR)/bin
 TMP_DIR        := $(PLAYER_DIR)/tmp
 PLAYER_SRC     := $(PLAYER_DIR)/src/player.asm
+SPECTRUM_START := $(PLAYER_DIR)/src/spectrum.asm
+SCROSS_START   := $(PLAYER_DIR)/src/scross.asm
 SNA_BUILDER    := $(PLAYER_DIR)/util/sna-builder.py
 MIDI_CONVERTER := $(PLAYER_DIR)/util/midi-converter.py
+QUOTER         := $(PLAYER_DIR)/util/quoter.py
 
-BIN_ORG   := $$2000
-SNA_ORG   := 0x8000
-STACK_TOP := 0xFF40
+BIN_ORG        := $$2000
+SNA_ORG        := 0x8000
+STACK_TOP      := 0xFF40
 
 MIDI_FILES_FULL := $(wildcard $(MIDI_DIR)/*/*.mid)
 MIDI_DIRS_FULL := $(sort $(dir $(MIDI_FILES_FULL)))
@@ -25,39 +28,43 @@ all: $(BUNDLE_BINS) $(BUNDLE_SNAS)
 define BUNDLE_RULES
 
 $(TMP_DIR)/song/$(1)/%.asm: \
-		$(MIDI_DIR)/$(1)/%.mid \
-		$(MIDI_CONVERTER)
+			$(MIDI_DIR)/$(1)/%.mid \
+			$(MIDI_CONVERTER)
 	@echo converting $$(notdir $$<)
 	@mkdir -p $$(@D)
 	@$(MIDI_CONVERTER) $$< $$@
 
 $(TMP_DIR)/target/sna/$(1).asm: \
-		$(PLAYER_SRC) \
-		$(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))
+			$(SPECTRUM_START) $(PLAYER_SRC) \
+			$(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))
 	@echo concatenating sna/$$(@F)
-	@mkdir -p $$(@D)
-	@cat $$^ > $$@.tmp
-	@sed -E 's/(0[xX]8000|[$$$$]8000|8000[hH]?)/$$(SNA_ORG)/gI' "$$@.tmp" \
-	  | sed -E 's/^([[:space:]]*)([[:alnum:]_]+)([[:space:]]+)([Ee][Qq][Uu])/\1\2:\3\4/' \
-	  > "$$@"
-	@rm "$$@.tmp"
+	@mkdir -p \
+        $$(@D)
+	@cat \
+        $$^ \
+        > "$$@"
+	@echo \
+		'\nmessage:' \
+		>> "$$@"
+	@echo $(notdir $(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))) \
+		| $(QUOTER) \
+		>> "$$@"
+	@echo \
+		'\tdb 0' \
+		>> "$$@"
 
 $(TMP_DIR)/target/bin/$(1).asm: \
-		$(PLAYER_SRC) \
-		$(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))
+			$(SCROSS_START) $(PLAYER_SRC) \
+			$(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))
 	@echo concatenating bin/$$(@F)
 	@mkdir -p \
 		$$(@D)
 	@cat \
-		$$^ \
-		> $$@.tmp
-	@sed -E 's/(0[xX]8000|[$$$$]8000|8000[hH]?)/$$(BIN_ORG)/gI' "$$@.tmp" \
-	  | sed -E 's/^([[:space:]]*)([[:alnum:]_]+)([[:space:]]+)([Ee][Qq][Uu])/\1\2:\3\4/' \
-	  > "$$@"
-	@rm "$$@.tmp"
+        $$^ \
+        > "$$@"
 
 $(OUT_DIR)/$(1).bin: \
-		$(TMP_DIR)/target/bin/$(1).asm
+			$(TMP_DIR)/target/bin/$(1).asm
 	@echo building $$(@F)
 	@mkdir -p \
 		$(OUT_DIR)
@@ -66,7 +73,7 @@ $(OUT_DIR)/$(1).bin: \
 		-o $(OUT_DIR)/$(1).bin
 
 $(OUT_DIR)/$(1).sna: \
-		$(TMP_DIR)/target/sna/$(1).asm
+			$(TMP_DIR)/target/sna/$(1).asm
 	@echo building $$(@F)
 	@mkdir -p \
 		$(OUT_DIR)
@@ -81,4 +88,3 @@ $(OUT_DIR)/$(1).sna: \
 
 endef
 $(foreach bundle,$(BUNDLE_NAMES),$(eval $(call BUNDLE_RULES,$(bundle))))
-
