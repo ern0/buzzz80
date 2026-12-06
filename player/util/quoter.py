@@ -6,8 +6,7 @@ import sys
 
 
 def main():
-    for line in sys.stdin:
-        filename = line.rstrip("\r\n")
+    for filename in sys.stdin.read().split():
         stem, _extension = os.path.splitext(filename)
         print(f'\tdb "{stem}",10')
 
