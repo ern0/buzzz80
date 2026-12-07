@@ -12,6 +12,29 @@ MUSIC_LOOP:   equ $fe   ; music data: loop, parameter byte follows
 MUSIC_END:    equ $ff   ; music data: end mark
 LOOP_INACTIVE: equ $ff  ; loop_counter value: no active loop
 
+; ------------------------------------------------------------
+; menu
+; ------------------------------------------------------------
+menu:
+        call get_key
+        cp songcount+1
+        jr nc,menu
+
+        add a,a
+
+        ld hl, songlist
+        ld e,a
+        ld d,0
+        add hl,de
+
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+
+        call play_music
+        jr menu
+
 ; note indices
 rest:   equ 0
 a2:     equ 1
@@ -95,6 +118,10 @@ play_music:
         ld (loop_counter),a
 
 play_music_next:
+        call get_key
+        cp -1
+        ret nz
+
         ld a,(hl)
         inc hl
         cp MUSIC_END

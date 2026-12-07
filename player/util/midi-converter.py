@@ -179,9 +179,22 @@ class MidiConverter:
 
         self.file.write(f"\tdb {text}\n")
 
-    def comment(self, text):
+    def comment(self, text = ""):
 
-        self.file.write(f"; {text}\n")
+        sepa = "-" * (64 - len(str(text)))
+        self.file.write(f"; {text} {sepa}\n")
+
+    def print_label(self):
+
+        label = os.path.basename(self.asm_file_name)
+        label = label.replace(".asm", "")
+
+        idx = label.find('-', 0, 4)
+        if idx != -1:
+            label = label[idx + 1:]
+        label = label.replace("-", "_")
+
+        self.file.write(f"{label}:\n")
 
     def main(self):
         if len(sys.argv) < 3:
@@ -198,6 +211,9 @@ class MidiConverter:
 
         self.file = open(self.asm_file_name, "w")
 
+        self.print_label()
+        self.comment()
+
         min_delay = None
         for i, note in enumerate(self.notes):
             try:
@@ -212,13 +228,14 @@ class MidiConverter:
 
             if min_delay is None or delay < min_delay and delay > 0:
                 min_delay = delay
-        self.dump(f"MUSIC_STAC, {min_delay}")
+        self.dump("MUSIC_STAC"),
+        self.dump(min_delay)
 
         pitch_correction = -44
         actual_length = 1
         for i, note in enumerate(self.notes):
 
-            self.comment(f"{i} ------------------------------")
+            self.comment(i)
 
             if note.delay == min_delay:
                 req_length = note.full
@@ -228,14 +245,17 @@ class MidiConverter:
                 req_stac = 0
 
             if actual_length != req_length:
-                self.dump(f"SET_DELAY + {req_length} ; A")
+                self.dump(f"SET_DELAY + {req_length}")
                 actual_length = req_length
 
             self.dump(f"{note.pitch + pitch_correction} + stac{req_stac}")
 
             if req_stac == 0 and note.delay != 0:
                 if note.delay != actual_length:
-                    self.dump(f"SET_DELAY + {note.delay} ; B")
+                    if note.delay > 120:
+                        self.dump("SET_DELAY + 120")
+                        note.delay -= 120
+                    self.dump(f"SET_DELAY + {note.delay}")
                     actual_length = note.delay
 
                 self.dump(f"rest")
@@ -243,7 +263,7 @@ class MidiConverter:
 
             # print(f"i={i} pi={note.pitch} full={note.full} length={note.length} delay={note.delay}")
 
-        self.comment(f"---------------------------------")
+        self.comment()
 
         self.dump("MUSIC_END")
 

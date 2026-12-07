@@ -9,5 +9,5 @@ make -f $BASE/player/makefile.mk $BASE/player/bin/dev.sna
 # make -f $BASE/player/makefile.mk $BASE/player/bin/dev.bin
 # cat $BASE/player/tmp/target/sna/dev.asm
 
-# rm -rf tmp bin
-# make -f $BASE/player/makefile.mk all
+#rm -rf tmp bin
+#make -f $BASE/player/makefile.mk all

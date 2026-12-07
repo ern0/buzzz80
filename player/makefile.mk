@@ -10,6 +10,7 @@ SCROSS_START   := $(PLAYER_DIR)/src/scross.asm
 SNA_BUILDER    := $(PLAYER_DIR)/util/sna-builder.py
 MIDI_CONVERTER := $(PLAYER_DIR)/util/midi-converter.py
 QUOTER         := $(PLAYER_DIR)/util/quoter.py
+LISTER         := $(PLAYER_DIR)/util/lister.py
 
 BIN_ORG        := $$2000
 SNA_ORG        := 0x8000
@@ -43,11 +44,14 @@ $(TMP_DIR)/target/sna/$(1).asm: \
 	@cat \
         $$^ \
         > "$$@"
+	@echo $(notdir $(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))) \
+		| $(LISTER) \
+		>> "$$@"
 	@echo \
 		'\nmessage:' \
 		>> "$$@"
 	@echo $(notdir $(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))) \
-		| $(QUOTER) \
+		| $(QUOTER) $$@ \
 		>> "$$@"
 	@echo \
 		'\tdb 0' \
@@ -62,6 +66,9 @@ $(TMP_DIR)/target/bin/$(1).asm: \
 	@cat \
         $$^ \
         > "$$@"
+	@echo $(notdir $(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))) \
+		| $(LISTER) \
+		>> "$$@"
 
 $(OUT_DIR)/$(1).bin: \
 			$(TMP_DIR)/target/bin/$(1).asm

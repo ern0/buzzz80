@@ -1,17 +1,138 @@
 ; buzzz80 player startup for ZX Spectrum
 
 BEEPER: equ $fe
-ORG     $8000
+        ORG $8000
 
 start:
         call print_message
 
-        di
-        ld hl,music_data
+        ld   a,songcount
+        cp   a,1
+        jp   nz,menu
+
+        ld   hl,(songlist + 2)
         call play_music
-        ei
+
+        jp   menu
+; -------------------------------------------------------------------
+; get_key
+; single scan of the keyboard matrix for one hexadecimal key (0-9, a-f).
+;
+; returns:  a = 0..15  if a digit or a-f key is pressed
+;           a = $ff    if no hexadecimal key is pressed
+; saves:    f, b, c, d, e, h, l   (all registers except a)
+; note:     keys active-low, hence cpl.
+;           digit rows have priority over letter rows.
+; -------------------------------------------------------------------
+get_key:
+        push bc
+        push de
+        push hl
+        push af                 ; save f (saved a discarded on restore)
+
+        ld   bc,$f7fe           ; row: 1 2 3 4 5
+        in   a,(c)
+        cpl                     ; 1 = pressed
+        and  $1f                ; only the 5 key bits
+        ld   hl,row_1to5
+        call gk_scan
+        cp   $ff
+        jr   nz,gk_restore
+
+        ld   bc,$effe           ; row: 0 9 8 7 6
+        in   a,(c)
+        cpl
+        and  $1f
+        ld   hl,row_0to6
+        call gk_scan
+        cp   $ff
+        jr   nz,gk_restore
+
+        ld   bc,$fbfe           ; row: Q W E R T
+        in   a,(c)
+        cpl
+        and  $1f
+        ld   hl,row_qwert
+        call gk_scan
+        cp   $ff
+        jr   nz,gk_restore
+
+        ld   bc,$fdfe           ; row: A S D F G
+        in   a,(c)
+        cpl
+        and  $1f
+        ld   hl,row_asdfg
+        call gk_scan
+        cp   $ff
+        jr   nz,gk_restore
+
+        ld   bc,$fefe           ; row: Caps Shift, Z, X, C, V
+        in   a,(c)
+        cpl
+        and  $1f
+        ld   hl,row_zxcvb
+        call gk_scan
+        cp   $ff
+        jr   nz,gk_restore
+
+        ld   bc,$7ffe           ; row: Space, Symbol Shift, M, N, B
+        in   a,(c)
+        cpl
+        and  $1f
+        ld   hl,row_space_b
+        call gk_scan
+
+        jr   gk_restore
+
+; --- a = key bitmask, hl -> values in key-bit order ------------------
+gk_scan:
+        ld   e,5                ; counter in e, not b (b is port high byte)
+gk_loop:
+        rra                     ; bit0 -> carry
+        jr   nc,gk_next
+        push af                 ; keep remaining key bits while looking up key
+        ld   a,(hl)
+        cp   $ff
+        jr   z,gk_skip_key      ; pressed key is not a hexadecimal digit
+        ld   d,a
+        pop  af
+        ld   a,d
+        ret
+gk_skip_key:
+        pop  af
+gk_next:
+        inc  hl                 ; next digit of the row
+        dec  e
+        jr   nz,gk_loop
+        ld   a,$ff              ; no key
         ret
 
+gk_restore:
+        ld   l,a                ; stash result (hl already saved on stack)
+        pop  af                 ; restore flags; a = caller's a (discarded)
+        ld   a,l                ; result -> a
+        pop  hl                 ; restore caller hl
+        pop  de                 ; restore caller de
+        pop  bc                 ; restore caller bc
+        ret
+
+; --- key lookup values in key-bit order; $ff means unsupported -------
+row_1to5:
+        db 1,2,3,4,5
+row_0to6:
+        db 0,9,8,7,6
+row_qwert:
+        db $ff,$ff,14,$ff,$ff   ; E -> 14
+row_asdfg:
+        db 10,$ff,13,15,$ff     ; A,D,F -> 10,13,15
+row_zxcvb:
+        db $ff,$ff,$ff,12,$ff    ; C -> 12
+row_space_b:
+        db $ff,$ff,$ff,$ff,11   ; B -> 11
+
+; ---------------------------------------------------------------------
+; print_message
+; ---------------------------------------------------------------------
 print_message:
         ld hl,message
 message_loop:
