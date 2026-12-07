@@ -13,6 +13,8 @@ QUOTER         := $(PLAYER_DIR)/util/quoter.py
 LISTER         := $(PLAYER_DIR)/util/lister.py
 
 BIN_ORG        := $$2000
+HEX_ORG        := 0x2000
+BIN2HEX        := $(PLAYER_DIR)/util/bin2hex.py
 SNA_ORG        := 0x8000
 STACK_TOP      := 0xFF40
 
@@ -22,9 +24,10 @@ MIDI_DIR_SLASH_END := $(patsubst $(MIDI_DIR)/%,%, $(MIDI_DIRS_FULL))
 BUNDLE_NAMES := $(patsubst %/,%,$(MIDI_DIR_SLASH_END))
 
 BUNDLE_BINS := $(addprefix $(OUT_DIR)/,$(addsuffix .bin,$(BUNDLE_NAMES)))
+BUNDLE_HEXS := $(addprefix $(OUT_DIR)/,$(addsuffix .hex,$(BUNDLE_NAMES)))
 BUNDLE_SNAS := $(addprefix $(OUT_DIR)/,$(addsuffix .sna,$(BUNDLE_NAMES)))
 
-all: $(BUNDLE_BINS) $(BUNDLE_SNAS)
+all: $(BUNDLE_BINS) $(BUNDLE_HEXS) $(BUNDLE_SNAS)
 
 define BUNDLE_RULES
 
@@ -78,6 +81,11 @@ $(OUT_DIR)/$(1).bin: \
 	@z80asm \
 		-i $(TMP_DIR)/target/bin/$(1).asm \
 		-o $(OUT_DIR)/$(1).bin
+
+$(OUT_DIR)/$(1).hex: \
+			$(OUT_DIR)/$(1).bin
+	@echo building $$(@F)
+	@$(BIN2HEX) $(OUT_DIR)/$(1).bin $(HEX_ORG) $(OUT_DIR)/$(1).hex
 
 $(OUT_DIR)/$(1).sna: \
 			$(TMP_DIR)/target/sna/$(1).asm

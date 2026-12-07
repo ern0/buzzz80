@@ -297,7 +297,7 @@ play_note_count:
         ld a,(pitch_value)
         or a
         jr z,play_note_set_xor  ; a = 0
-        ld a,$ff
+        ld a,BEEPER_MASK
 play_note_set_xor:
         ld (buzzer_xor),a
 
