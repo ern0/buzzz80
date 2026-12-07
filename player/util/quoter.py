@@ -26,7 +26,8 @@ def main():
     line()
 
     i = 1
-    for filename in sys.stdin.read().split():
+    filenames = sys.stdin.read().split()
+    for filename in filenames:
         if i > 15:
             name = os.path.basename(sys.argv[0])
             sys.stderr.write(f"{name}: *** ERROR *** Too many files in bundle\n")
@@ -36,7 +37,11 @@ def main():
         if idx != -1:
             stem = stem[idx + 1:]
 
-        line(f"{i:X}: {stem}")
+        if len(filenames) == 1:
+            line(stem, True)
+        else:
+            line(f"{i:X}: {stem}")
+
         i += 1
 
     line()
