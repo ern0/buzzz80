@@ -11,10 +11,10 @@ SNA_BUILDER    := $(PLAYER_DIR)/util/sna-builder.py
 MIDI_CONVERTER := $(PLAYER_DIR)/util/midi-converter.py
 QUOTER         := $(PLAYER_DIR)/util/quoter.py
 LISTER         := $(PLAYER_DIR)/util/lister.py
+BIN2HEX        := $(PLAYER_DIR)/util/bin2hex.py
 
 BIN_ORG        := $$2000
 HEX_ORG        := 0x2000
-BIN2HEX        := $(PLAYER_DIR)/util/bin2hex.py
 SNA_ORG        := 0x8000
 STACK_TOP      := 0xFF40
 
@@ -85,7 +85,12 @@ $(OUT_DIR)/$(1).bin: \
 $(OUT_DIR)/$(1).hex: \
 			$(OUT_DIR)/$(1).bin
 	@echo building $$(@F)
-	@$(BIN2HEX) $(OUT_DIR)/$(1).bin $(HEX_ORG) $(OUT_DIR)/$(1).hex
+	@mkdir -p \
+		$(OUT_DIR)
+	@$(BIN2HEX) \
+		$(OUT_DIR)/$(1).bin \
+		$(HEX_ORG) \
+		$(OUT_DIR)/$(1).hex
 
 $(OUT_DIR)/$(1).sna: \
 			$(TMP_DIR)/target/sna/$(1).asm

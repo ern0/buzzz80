@@ -1,7 +1,8 @@
 ; buzzz80 player startup for ZX Spectrum
 
-BEEPER: equ $fe
+BEEPER:      equ $fe
 BEEPER_MASK: equ $ff
+
         ORG $8000
 
 start:
