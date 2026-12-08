@@ -22,6 +22,8 @@ class Note:
     def __repr__(self):
         return f"Note(pitch={self.pitch}, start={self.start}, length={self.length})"
 
+    def hash(self):
+        return f"{self.pitch:02d}:{self.length:02d}:{self.delay:02d}"
 
 @dataclass
 class RawNote:
@@ -53,6 +55,9 @@ class MidiConverter:
         return value, pos
 
     def parse_midi(self):
+
+        self.notes = []
+
         with open(self.midi_file_name, "rb") as f:
             data = f.read()
 
@@ -199,17 +204,10 @@ class MidiConverter:
             on_tick = open_notes.pop(key)
             raw_notes.append(RawNote(pitch=pitch, on_tick=on_tick, off_tick=off_tick))
 
-    def round(self, value):
-
-        if value % 2 == 0:
-            return value
-        else:
-            return value + 1
-
     def print(self, text=""):
         self.file.write(str(text) + "\n")
 
-    def dump(self, text):
+    def data(self, text):
 
         self.print(f"\tdb {text}")
 
@@ -239,17 +237,21 @@ class MidiConverter:
 
         self.midi_file_name = sys.argv[1]
         self.asm_file_name = sys.argv[2]
-        self.notes = []
 
         self.parse_midi()
-        #print(f"Parsed {len(self.notes)} notes")
+        self.normalize()
 
         self.file = open(self.asm_file_name, "w")
 
-        self.print_label()
-        self.comment()
+        self.find_loops()
+        self.render_song_data()
+        self.render_histogram()
 
-        min_delay = None
+        self.file.close()
+
+    def normalize(self):
+
+        self.min_delay = None
         for i, note in enumerate(self.notes):
             try:
                 next_note = self.notes[i + 1]
@@ -261,14 +263,69 @@ class MidiConverter:
             note.original_delay = delay
             note.original_full = note.length + delay
 
-            note.length = self.round(note.length)
-            note.delay = self.round(delay)
-            note.full = self.round(note.length + delay)
+            note.delay = delay
+            note.full = note.length + delay
 
-            if min_delay is None or delay < min_delay and delay > 0:
-                min_delay = delay
-        self.dump("MUSIC_STAC"),
-        self.dump(min_delay)
+            if self.min_delay is None or delay < self.min_delay and delay > 0:
+                self.min_delay = delay
+
+    def find_loops(self, unit_size_limit=5):
+
+        total_count = len(self.notes)
+        total_count = 25 ######
+
+        print(f"total_count: {total_count}")
+
+        for base_index in range(0, total_count):
+            remaining = total_count - base_index
+            # print(f"base_index={base_index} remaining={remaining}")
+            if remaining == 0:
+                break
+
+            for unit_size in range(1, unit_size_limit):
+                # print(f"base_index={base_index} unit_size={unit_size}")
+                if base_index + unit_size + unit_size >= total_count:
+                    break
+
+                streak = 0
+                for check_index in range(base_index + unit_size, total_count - unit_size + 1, unit_size):
+                    # print(f"base_index={base_index} unit_size={unit_size} check_index={check_index}")
+
+                    for unit_elem_pointer in range(0, unit_size):
+                        base_elem_hash = self.notes[base_index + unit_elem_pointer].hash()
+                        check_elem_hash = self.notes[check_index + unit_elem_pointer].hash()
+                        match = base_elem_hash == check_elem_hash
+                        # print(f"base_index={base_index} unit_size={unit_size} check_index={check_index} ptr={unit_elem_pointer} base={base_elem_hash} check={check_elem_hash} match={match}")
+                        if not match:
+                            break
+                        if unit_elem_pointer < unit_size - 1:
+                            match = False
+                            break
+                    # print(f"base_index={base_index} unit_size={unit_size} check_index={check_index} match={match}")
+
+                    if match:
+                        streak += 1
+                        if check_index + unit_size < total_count:
+                            continue
+
+                    # print(f"base_index={base_index} unit_size={unit_size} check_index={check_index} ptr={unit_elem_pointer} base={base_elem_hash} check={check_elem_hash} streak={streak}")
+                    break
+                gain = streak * unit_size - 2  # loop instruction size is 2
+                if gain <= 0:
+                    continue
+
+                print(f"base_index={base_index} unit_size={unit_size} streak={streak} gain={gain}")
+
+
+
+
+    def render_song_data(self):
+
+        self.print_label()
+        self.comment()
+
+        self.data("MUSIC_STAC"),
+        self.data(self.min_delay)
 
         pitch_correction = -44
         actual_length = 1
@@ -276,7 +333,7 @@ class MidiConverter:
 
             self.comment(i)
 
-            if note.delay == min_delay:
+            if note.delay == self.min_delay:
                 req_length = note.full
                 req_stac = 1
             else:
@@ -284,32 +341,33 @@ class MidiConverter:
                 req_stac = 0
 
             while req_length > 120:
-                self.dump("SET_DELAY + 120")
+                self.data("SET_DELAY + 120")
                 req_length -= 120
                 p = note.pitch + pitch_correction
-                self.dump(f"{p} + stac0  ; PITCH_INDEX_{p:02d}")
+                self.data(f"{p} + stac0  ; PITCH_INDEX_{p:02d}")
 
             if actual_length != req_length:
-                self.dump(f"SET_DELAY + {req_length}")
+                self.data(f"SET_DELAY + {req_length}")
                 actual_length = req_length
 
             p = note.pitch + pitch_correction
-            self.dump(f"{p} + stac{req_stac}  ; PITCH_INDEX_{p:02d}")
+            self.data(f"{p} + stac{req_stac}  ; PITCH_INDEX_{p:02d}")
 
             if req_stac == 0 and note.delay != 0:
                 if note.delay != actual_length:
                     while note.delay > 120:
-                        self.dump("SET_DELAY + 120")
+                        self.data("SET_DELAY + 120")
                         note.delay -= 120
-                    self.dump(f"SET_DELAY + {note.delay}")
+                    self.data(f"SET_DELAY + {note.delay}")
                     actual_length = note.delay
 
-                self.dump(f"rest")
-
+                self.data(f"rest")
 
         self.comment()
-        self.dump("MUSIC_END")
+        self.data("MUSIC_END")
         self.print()
+
+    def render_histogram(self):
 
         self.print("; Note length histogram")
         self.print(";")

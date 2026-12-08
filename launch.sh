@@ -4,7 +4,7 @@ BASE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 FUSE_MAC=/Applications/Fuse.app/Contents/MacOS/Fuse
 
 if [ -f "$FUSE_MAC" ]; then
-    $FUSE_MAC --snapshot "$BASE/player/bin/xmas.sna"
+    $FUSE_MAC --snapshot "$BASE/player/bin/dev.sna"
     exit 0
 fi
 
