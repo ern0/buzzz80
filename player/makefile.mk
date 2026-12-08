@@ -14,6 +14,7 @@ LISTER         := $(PLAYER_DIR)/util/lister.py
 BIN2HEX        := $(PLAYER_DIR)/util/bin2hex.py
 CLEANUP        := $(PLAYER_DIR)/util/cleanup.py
 STAT           := $(PLAYER_DIR)/util/stat.py
+STRIP          := $(PLAYER_DIR)/util/strip.py
 
 BIN_ORG        := $$2000
 HEX_ORG        := 0x2000
@@ -88,6 +89,8 @@ $(OUT_DIR)/$(1).bin: \
 	@echo building $$(@F)
 	@mkdir -p \
 		$(OUT_DIR)
+	@$(STRIP) \
+		$(TMP_DIR)/target/bin/$(1).asm
 	@z80asm \
 		-i $(TMP_DIR)/target/bin/$(1).asm \
 		-o $(OUT_DIR)/$(1).bin

@@ -286,13 +286,15 @@ class MidiConverter:
             while req_length > 120:
                 self.dump("SET_DELAY + 120")
                 req_length -= 120
-                self.dump(f"{note.pitch + pitch_correction} + stac0")
+                p = note.pitch + pitch_correction
+                self.dump(f"{p} + stac0  ; PITCH_INDEX_{p:02d}")
 
             if actual_length != req_length:
                 self.dump(f"SET_DELAY + {req_length}")
                 actual_length = req_length
 
-            self.dump(f"{note.pitch + pitch_correction} + stac{req_stac}")
+            p = note.pitch + pitch_correction
+            self.dump(f"{p} + stac{req_stac}  ; PITCH_INDEX_{p:02d}")
 
             if req_stac == 0 and note.delay != 0:
                 if note.delay != actual_length:

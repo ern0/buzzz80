@@ -9,5 +9,5 @@ BASE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 # make -f $BASE/player/makefile.mk $BASE/player/bin/dev.bin
 # cat $BASE/player/tmp/target/sna/dev.asm
 
-# rm -rf tmp bin
-make -f $BASE/player/makefile.mk all
+# rm -rf $BASE/player/tmp $BASE/player/bin
+make -j -f $BASE/player/makefile.mk all

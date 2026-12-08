@@ -1,16 +1,17 @@
 ; ZX Spectrum / Southern Cross player, 3.5 MHz, timing only (no interrupts)
 
-PITCH_MASK:   equ $3f   ; bits 0-5 of note: pitch
-STAC_BIT:     equ 6     ; bit 6 of note: staccato flag
-                        ; bit 7 of note: clear (music commands)
-stac0:        equ 0
-stac1:        equ 1 << STAC_BIT
+PITCH_MASK:    equ $3f   ; bits 0-5 of note: pitch
+SET_DELAY:     equ $80   ; music data: SET_DELAY + 0..124
+MUSIC_STAC:    equ $fd   ; music data: set staccato_len, value byte follows
+MUSIC_LOOP:    equ $fe   ; music data: loop, parameter byte follows
+MUSIC_END:     equ $ff   ; music data: end mark
+LOOP_INACTIVE: equ $ff   ; loop_counter value: no active loop
 
-SET_DELAY:    equ $80   ; music data: SET_DELAY + 0..124
-MUSIC_STAC:   equ $fd   ; music data: set staccato_len, value byte follows
-MUSIC_LOOP:   equ $fe   ; music data: loop, parameter byte follows
-MUSIC_END:    equ $ff   ; music data: end mark
-LOOP_INACTIVE: equ $ff  ; loop_counter value: no active loop
+STAC_BIT:      equ 6     ; bit 6 of note: staccato flag
+                         ; bit 7 of note: clear (music commands)
+stac0:         equ 0
+stac1:         equ 1 << STAC_BIT
+rest:          equ 0     ; pitch value for pause
 
 ; ------------------------------------------------------------
 ; menu
@@ -34,72 +35,6 @@ menu:
 
         call play_music
         jr menu
-
-; note indices
-rest:   equ 0
-a2:     equ 1
-as2:    equ 2
-b2:     equ 3
-c3:     equ 4
-cs3:    equ 5
-d3:     equ 6
-ds3:    equ 7
-e3:     equ 8
-f3:     equ 9
-fs3:    equ 10
-g3:     equ 11
-gs3:    equ 12
-a3:     equ 13
-as3:    equ 14
-b3:     equ 15
-c4:     equ 16
-cs4:    equ 17
-d4:     equ 18
-ds4:    equ 19
-e4:     equ 20
-f4:     equ 21
-fs4:    equ 22
-g4:     equ 23
-gs4:    equ 24
-a4:     equ 25
-as4:    equ 26
-b4:     equ 27
-c5:     equ 28
-cs5:    equ 29
-d5:     equ 30
-ds5:    equ 31
-e5:     equ 32
-f5:     equ 33
-fs5:    equ 34
-g5:     equ 35
-gs5:    equ 36
-a5:     equ 37
-as5:    equ 38
-b5:     equ 39
-c6:     equ 40
-cs6:    equ 41
-d6:     equ 42
-ds6:    equ 43
-e6:     equ 44
-f6:     equ 45
-fs6:    equ 46
-g6:     equ 47
-gs6:    equ 48
-a6:     equ 49
-as6:    equ 50
-b6:     equ 51
-c7:     equ 52
-cs7:    equ 53
-d7:     equ 54
-ds7:    equ 55
-e7:     equ 56
-f7:     equ 57
-fs7:    equ 58
-g7:     equ 59
-gs7:    equ 60
-a7:     equ 61
-as7:    equ 62
-b7:     equ 63
 
 ; ------------------------------------------------------------
 ; play_music
@@ -392,135 +327,135 @@ loop_counter:      db LOOP_INACTIVE ; passes left in loop
 ; ------------------------------------------------------------
 outer_count_table:
         dw 512     ; rest
-        dw 563     ; a2    110.00 Hz
-        dw 597     ; as2   116.54 Hz
-        dw 632     ; b2    123.47 Hz
-        dw 670     ; c3    130.81 Hz
-        dw 710     ; cs3   138.59 Hz
-        dw 752     ; d3    146.83 Hz
-        dw 796     ; ds3   155.56 Hz
-        dw 844     ; e3    164.81 Hz
-        dw 894     ; f3    174.61 Hz
-        dw 947     ; fs3   185.00 Hz
-        dw 1004    ; g3    196.00 Hz
-        dw 1063    ; gs3   207.65 Hz
-        dw 1126    ; a3    220.00 Hz
-        dw 1193    ; as3   233.08 Hz
-        dw 1264    ; b3    246.94 Hz
-        dw 1340    ; c4    261.63 Hz
-        dw 1419    ; cs4   277.18 Hz
-        dw 1504    ; d4    293.66 Hz
-        dw 1593    ; ds4   311.13 Hz
-        dw 1688    ; e4    329.63 Hz
-        dw 1788    ; f4    349.23 Hz
-        dw 1894    ; fs4   369.99 Hz
-        dw 2007    ; g4    392.00 Hz
-        dw 2126    ; gs4   415.30 Hz
-        dw 2253    ; a4    440.00 Hz
-        dw 2387    ; as4   466.16 Hz
-        dw 2529    ; b4    493.88 Hz
-        dw 2679    ; c5    523.25 Hz
-        dw 2838    ; cs5   554.37 Hz
-        dw 3007    ; d5    587.33 Hz
-        dw 3186    ; ds5   622.25 Hz
-        dw 3375    ; e5    659.26 Hz
-        dw 3576    ; f5    698.46 Hz
-        dw 3789    ; fs5   739.99 Hz
-        dw 4014    ; g5    783.99 Hz
-        dw 4253    ; gs5   830.61 Hz
-        dw 4506    ; a5    880.00 Hz
-        dw 4774    ; as5   932.33 Hz
-        dw 5057    ; b5    987.77 Hz
-        dw 5358    ; c6   1046.50 Hz
-        dw 5677    ; cs6  1108.73 Hz
-        dw 6014    ; d6   1174.66 Hz
-        dw 6372    ; ds6  1244.51 Hz
-        dw 6751    ; e6   1318.51 Hz
-        dw 7152    ; f6   1396.91 Hz
-        dw 7577    ; fs6  1479.98 Hz
-        dw 8028    ; g6   1567.98 Hz
-        dw 8505    ; gs6  1661.22 Hz
-        dw 9011    ; a6   1760.00 Hz
-        dw 9547    ; as6  1864.66 Hz
-        dw 10115   ; b6   1975.53 Hz
-        dw 10716   ; c7   2093.00 Hz
-        dw 11353   ; cs7  2217.46 Hz
-        dw 12029   ; d7   2349.32 Hz
-        dw 12744   ; ds7  2489.02 Hz
-        dw 13502   ; e7   2637.02 Hz
-        dw 14304   ; f7   2793.83 Hz
-        dw 15155   ; fs7  2959.96 Hz
-        dw 16056   ; g7   3135.96 Hz
-        dw 17011   ; gs7  3322.44 Hz
-        dw 18022   ; a7   3520.00 Hz
-        dw 19094   ; as7  3729.31 Hz
-        dw 20229   ; b7   3951.07 Hz
+        dw 563     ; a2    110.00 Hz - PITCH_INDEX_01
+        dw 597     ; as2   116.54 Hz - PITCH_INDEX_02
+        dw 632     ; b2    123.47 Hz - PITCH_INDEX_03
+        dw 670     ; c3    130.81 Hz - PITCH_INDEX_04
+        dw 710     ; cs3   138.59 Hz - PITCH_INDEX_05
+        dw 752     ; d3    146.83 Hz - PITCH_INDEX_06
+        dw 796     ; ds3   155.56 Hz - PITCH_INDEX_07
+        dw 844     ; e3    164.81 Hz - PITCH_INDEX_08
+        dw 894     ; f3    174.61 Hz - PITCH_INDEX_09
+        dw 947     ; fs3   185.00 Hz - PITCH_INDEX_10
+        dw 1004    ; g3    196.00 Hz - PITCH_INDEX_11
+        dw 1063    ; gs3   207.65 Hz - PITCH_INDEX_12
+        dw 1126    ; a3    220.00 Hz - PITCH_INDEX_13
+        dw 1193    ; as3   233.08 Hz - PITCH_INDEX_14
+        dw 1264    ; b3    246.94 Hz - PITCH_INDEX_15
+        dw 1340    ; c4    261.63 Hz - PITCH_INDEX_16
+        dw 1419    ; cs4   277.18 Hz - PITCH_INDEX_17
+        dw 1504    ; d4    293.66 Hz - PITCH_INDEX_18
+        dw 1593    ; ds4   311.13 Hz - PITCH_INDEX_19
+        dw 1688    ; e4    329.63 Hz - PITCH_INDEX_20
+        dw 1788    ; f4    349.23 Hz - PITCH_INDEX_21
+        dw 1894    ; fs4   369.99 Hz - PITCH_INDEX_22
+        dw 2007    ; g4    392.00 Hz - PITCH_INDEX_23
+        dw 2126    ; gs4   415.30 Hz - PITCH_INDEX_24
+        dw 2253    ; a4    440.00 Hz - PITCH_INDEX_25
+        dw 2387    ; as4   466.16 Hz - PITCH_INDEX_26
+        dw 2529    ; b4    493.88 Hz - PITCH_INDEX_27
+        dw 2679    ; c5    523.25 Hz - PITCH_INDEX_28
+        dw 2838    ; cs5   554.37 Hz - PITCH_INDEX_29
+        dw 3007    ; d5    587.33 Hz - PITCH_INDEX_30
+        dw 3186    ; ds5   622.25 Hz - PITCH_INDEX_31
+        dw 3375    ; e5    659.26 Hz - PITCH_INDEX_32
+        dw 3576    ; f5    698.46 Hz - PITCH_INDEX_33
+        dw 3789    ; fs5   739.99 Hz - PITCH_INDEX_34
+        dw 4014    ; g5    783.99 Hz - PITCH_INDEX_35
+        dw 4253    ; gs5   830.61 Hz - PITCH_INDEX_36
+        dw 4506    ; a5    880.00 Hz - PITCH_INDEX_37
+        dw 4774    ; as5   932.33 Hz - PITCH_INDEX_38
+        dw 5057    ; b5    987.77 Hz - PITCH_INDEX_39
+        dw 5358    ; c6   1046.50 Hz - PITCH_INDEX_40
+        dw 5677    ; cs6  1108.73 Hz - PITCH_INDEX_41
+        dw 6014    ; d6   1174.66 Hz - PITCH_INDEX_42
+        dw 6372    ; ds6  1244.51 Hz - PITCH_INDEX_43
+        dw 6751    ; e6   1318.51 Hz - PITCH_INDEX_44
+        dw 7152    ; f6   1396.91 Hz - PITCH_INDEX_45
+        dw 7577    ; fs6  1479.98 Hz - PITCH_INDEX_46
+        dw 8028    ; g6   1567.98 Hz - PITCH_INDEX_47
+        dw 8505    ; gs6  1661.22 Hz - PITCH_INDEX_48
+        dw 9011    ; a6   1760.00 Hz - PITCH_INDEX_49
+        dw 9547    ; as6  1864.66 Hz - PITCH_INDEX_50
+        dw 10115   ; b6   1975.53 Hz - PITCH_INDEX_51
+        dw 10716   ; c7   2093.00 Hz - PITCH_INDEX_52
+        dw 11353   ; cs7  2217.46 Hz - PITCH_INDEX_53
+        dw 12029   ; d7   2349.32 Hz - PITCH_INDEX_54
+        dw 12744   ; ds7  2489.02 Hz - PITCH_INDEX_55
+        dw 13502   ; e7   2637.02 Hz - PITCH_INDEX_56
+        dw 14304   ; f7   2793.83 Hz - PITCH_INDEX_57
+        dw 15155   ; fs7  2959.96 Hz - PITCH_INDEX_58
+        dw 16056   ; g7   3135.96 Hz - PITCH_INDEX_59
+        dw 17011   ; gs7  3322.44 Hz - PITCH_INDEX_60
+        dw 18022   ; a7   3520.00 Hz - PITCH_INDEX_61
+        dw 19094   ; as7  3729.31 Hz - PITCH_INDEX_62
+        dw 20229   ; b7   3951.07 Hz - PITCH_INDEX_63
 
 inner_delay_table:
         dw 8*2048+721  ; rest
-        dw 1*2048+655  ; a2    110.00 Hz
-        dw 20*2048+617 ; as2   116.54 Hz
-        dw 17*2048+582 ; b2    123.47 Hz
-        dw 14*2048+549 ; c3    130.81 Hz
-        dw 7*2048+518  ; cs3   138.59 Hz
-        dw 18*2048+488 ; d3    146.83 Hz
-        dw 21*2048+460 ; ds3   155.56 Hz
-        dw 14*2048+434 ; e3    164.81 Hz
-        dw 18*2048+409 ; f3    174.61 Hz
-        dw 8*2048+386  ; fs3   185.00 Hz
-        dw 5*2048+364  ; g3    196.00 Hz
-        dw 8*2048+343  ; gs3   207.65 Hz
-        dw 15*2048+323 ; a3    220.00 Hz
-        dw 0*2048+305  ; as3   233.08 Hz
-        dw 11*2048+287 ; b3    246.94 Hz
-        dw 21*2048+270 ; c4    261.63 Hz
-        dw 6*2048+255  ; cs4   277.18 Hz
-        dw 11*2048+240 ; d4    293.66 Hz
-        dw 13*2048+226 ; ds4   311.13 Hz
-        dw 9*2048+213  ; e4    329.63 Hz
-        dw 23*2048+200 ; f4    349.23 Hz
-        dw 6*2048+189  ; fs4   369.99 Hz
-        dw 4*2048+178  ; g4    392.00 Hz
-        dw 18*2048+167 ; gs4   415.30 Hz
-        dw 21*2048+157 ; a4    440.00 Hz
-        dw 14*2048+148 ; as4   466.16 Hz
-        dw 19*2048+139 ; b4    493.88 Hz
-        dw 12*2048+131 ; c5    523.25 Hz
-        dw 17*2048+123 ; cs5   554.37 Hz
-        dw 8*2048+116  ; d5    587.33 Hz
-        dw 8*2048+109  ; ds5   622.25 Hz
-        dw 19*2048+102 ; e5    659.26 Hz
-        dw 14*2048+96  ; f5    698.46 Hz
-        dw 17*2048+90  ; fs5   739.99 Hz
-        dw 4*2048+85   ; g5    783.99 Hz
-        dw 23*2048+79  ; gs5   830.61 Hz
-        dw 1*2048+75   ; a5    880.00 Hz
-        dw 9*2048+70   ; as5   932.33 Hz
-        dw 0*2048+66   ; b5    987.77 Hz
-        dw 20*2048+61  ; c6   1046.50 Hz
-        dw 22*2048+57  ; cs6  1108.73 Hz
-        dw 6*2048+54   ; d6   1174.66 Hz
-        dw 18*2048+50  ; ds6  1244.51 Hz
-        dw 11*2048+47  ; e6   1318.51 Hz
-        dw 9*2048+44   ; f6   1396.91 Hz
-        dw 10*2048+41  ; fs6  1479.98 Hz
-        dw 16*2048+38  ; g6   1567.98 Hz
-        dw 1*2048+36   ; gs6  1661.22 Hz
-        dw 14*2048+33  ; a6   1760.00 Hz
-        dw 7*2048+31   ; as6  1864.66 Hz
-        dw 2*2048+29   ; b6   1975.53 Hz
-        dw 0*2048+27   ; c7   2093.00 Hz
-        dw 1*2048+25   ; cs7  2217.46 Hz
-        dw 5*2048+23   ; d7   2349.32 Hz
-        dw 11*2048+21  ; ds7  2489.02 Hz
-        dw 20*2048+19  ; e7   2637.02 Hz
-        dw 6*2048+18   ; f7   2793.83 Hz
-        dw 19*2048+16  ; fs7  2959.96 Hz
-        dw 10*2048+15  ; g7   3135.96 Hz
-        dw 3*2048+14   ; gs7  3322.44 Hz
-        dw 21*2048+12  ; a7   3520.00 Hz
-        dw 17*2048+11  ; as7  3729.31 Hz
-        dw 15*2048+10  ; b7   3951.07 Hz
+        dw 1*2048+655  ; a2    110.00 Hz - PITCH_INDEX_01
+        dw 20*2048+617 ; as2   116.54 Hz - PITCH_INDEX_02
+        dw 17*2048+582 ; b2    123.47 Hz - PITCH_INDEX_03
+        dw 14*2048+549 ; c3    130.81 Hz - PITCH_INDEX_04
+        dw 7*2048+518  ; cs3   138.59 Hz - PITCH_INDEX_05
+        dw 18*2048+488 ; d3    146.83 Hz - PITCH_INDEX_06
+        dw 21*2048+460 ; ds3   155.56 Hz - PITCH_INDEX_07
+        dw 14*2048+434 ; e3    164.81 Hz - PITCH_INDEX_08
+        dw 18*2048+409 ; f3    174.61 Hz - PITCH_INDEX_09
+        dw 8*2048+386  ; fs3   185.00 Hz - PITCH_INDEX_10
+        dw 5*2048+364  ; g3    196.00 Hz - PITCH_INDEX_11
+        dw 8*2048+343  ; gs3   207.65 Hz - PITCH_INDEX_12
+        dw 15*2048+323 ; a3    220.00 Hz - PITCH_INDEX_13
+        dw 0*2048+305  ; as3   233.08 Hz - PITCH_INDEX_14
+        dw 11*2048+287 ; b3    246.94 Hz - PITCH_INDEX_15
+        dw 21*2048+270 ; c4    261.63 Hz - PITCH_INDEX_16
+        dw 6*2048+255  ; cs4   277.18 Hz - PITCH_INDEX_17
+        dw 11*2048+240 ; d4    293.66 Hz - PITCH_INDEX_18
+        dw 13*2048+226 ; ds4   311.13 Hz - PITCH_INDEX_19
+        dw 9*2048+213  ; e4    329.63 Hz - PITCH_INDEX_20
+        dw 23*2048+200 ; f4    349.23 Hz - PITCH_INDEX_21
+        dw 6*2048+189  ; fs4   369.99 Hz - PITCH_INDEX_22
+        dw 4*2048+178  ; g4    392.00 Hz - PITCH_INDEX_23
+        dw 18*2048+167 ; gs4   415.30 Hz - PITCH_INDEX_24
+        dw 21*2048+157 ; a4    440.00 Hz - PITCH_INDEX_25
+        dw 14*2048+148 ; as4   466.16 Hz - PITCH_INDEX_26
+        dw 19*2048+139 ; b4    493.88 Hz - PITCH_INDEX_27
+        dw 12*2048+131 ; c5    523.25 Hz - PITCH_INDEX_28
+        dw 17*2048+123 ; cs5   554.37 Hz - PITCH_INDEX_29
+        dw 8*2048+116  ; d5    587.33 Hz - PITCH_INDEX_30
+        dw 8*2048+109  ; ds5   622.25 Hz - PITCH_INDEX_31
+        dw 19*2048+102 ; e5    659.26 Hz - PITCH_INDEX_32
+        dw 14*2048+96  ; f5    698.46 Hz - PITCH_INDEX_33
+        dw 17*2048+90  ; fs5   739.99 Hz - PITCH_INDEX_34
+        dw 4*2048+85   ; g5    783.99 Hz - PITCH_INDEX_35
+        dw 23*2048+79  ; gs5   830.61 Hz - PITCH_INDEX_36
+        dw 1*2048+75   ; a5    880.00 Hz - PITCH_INDEX_37
+        dw 9*2048+70   ; as5   932.33 Hz - PITCH_INDEX_38
+        dw 0*2048+66   ; b5    987.77 Hz - PITCH_INDEX_39
+        dw 20*2048+61  ; c6   1046.50 Hz - PITCH_INDEX_40
+        dw 22*2048+57  ; cs6  1108.73 Hz - PITCH_INDEX_41
+        dw 6*2048+54   ; d6   1174.66 Hz - PITCH_INDEX_42
+        dw 18*2048+50  ; ds6  1244.51 Hz - PITCH_INDEX_43
+        dw 11*2048+47  ; e6   1318.51 Hz - PITCH_INDEX_44
+        dw 9*2048+44   ; f6   1396.91 Hz - PITCH_INDEX_45
+        dw 10*2048+41  ; fs6  1479.98 Hz - PITCH_INDEX_46
+        dw 16*2048+38  ; g6   1567.98 Hz - PITCH_INDEX_47
+        dw 1*2048+36   ; gs6  1661.22 Hz - PITCH_INDEX_48
+        dw 14*2048+33  ; a6   1760.00 Hz - PITCH_INDEX_49
+        dw 7*2048+31   ; as6  1864.66 Hz - PITCH_INDEX_50
+        dw 2*2048+29   ; b6   1975.53 Hz - PITCH_INDEX_51
+        dw 0*2048+27   ; c7   2093.00 Hz - PITCH_INDEX_52
+        dw 1*2048+25   ; cs7  2217.46 Hz - PITCH_INDEX_53
+        dw 5*2048+23   ; d7   2349.32 Hz - PITCH_INDEX_54
+        dw 11*2048+21  ; ds7  2489.02 Hz - PITCH_INDEX_55
+        dw 20*2048+19  ; e7   2637.02 Hz - PITCH_INDEX_56
+        dw 6*2048+18   ; f7   2793.83 Hz - PITCH_INDEX_57
+        dw 19*2048+16  ; fs7  2959.96 Hz - PITCH_INDEX_58
+        dw 10*2048+15  ; g7   3135.96 Hz - PITCH_INDEX_59
+        dw 3*2048+14   ; gs7  3322.44 Hz - PITCH_INDEX_60
+        dw 21*2048+12  ; a7   3520.00 Hz - PITCH_INDEX_61
+        dw 17*2048+11  ; as7  3729.31 Hz - PITCH_INDEX_62
+        dw 15*2048+10  ; b7   3951.07 Hz - PITCH_INDEX_63
 
 ; Music data follows when the source files are assembled together.
 music_data:
