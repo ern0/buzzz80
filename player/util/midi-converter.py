@@ -4,7 +4,9 @@ import sys
 import os
 import struct
 from dataclasses import dataclass
+from collections import OrderedDict
 
+TEMPO_SCALE_ADJUSTMENT = 0.1
 
 @dataclass
 class Note:
@@ -141,6 +143,35 @@ class MidiConverter:
             else:
                 tempo_map.append((t, us))
 
+        # A small global tempo correction can reduce rounding error when the
+        # output is quantized to 10 ms. Choose the closest fit within 1% by
+        # minimizing the squared distance of note endpoints to that grid.
+        endpoints = [tick for note in raw_notes for tick in (note.on_tick, note.off_tick)]
+        if endpoints:
+            def unrounded_time(tick):
+                us_total = 0.0
+                last_tick = 0
+                us_per_quarter = tempo_map[0][1]
+                for seg_tick, seg_us in tempo_map:
+                    if tick <= seg_tick:
+                        break
+                    us_total += (min(tick, seg_tick) - last_tick) * us_per_quarter / division
+                    last_tick = seg_tick
+                    us_per_quarter = seg_us
+                if tick > last_tick:
+                    us_total += (tick - last_tick) * us_per_quarter / division
+                return us_total
+
+            endpoint_times = [unrounded_time(tick) for tick in endpoints]
+            tempo_scale = min(
+                (1.0 - TEMPO_SCALE_ADJUSTMENT + i * 0.0001 for i in range(201)),
+                key=lambda scale: sum(
+                    (time_us * scale / 10000.0 - round(time_us * scale / 10000.0)) ** 2
+                    for time_us in endpoint_times
+                ),
+            )
+            tempo_map = [(tick, us * tempo_scale) for tick, us in tempo_map]
+
         def tick_to_10ms(tick):
             us_total = 0.0
             last_tick = 0
@@ -175,14 +206,17 @@ class MidiConverter:
         else:
             return value + 1
 
+    def print(self, text=""):
+        self.file.write(str(text) + "\n")
+
     def dump(self, text):
 
-        self.file.write(f"\tdb {text}\n")
+        self.print(f"\tdb {text}")
 
     def comment(self, text = ""):
 
         sepa = "-" * (64 - len(str(text)))
-        self.file.write(f"; {text} {sepa}\n")
+        self.print(f"; {text} {sepa}")
 
     def print_label(self):
 
@@ -197,6 +231,7 @@ class MidiConverter:
         self.file.write(f"{label}:\n")
 
     def main(self):
+
         if len(sys.argv) < 3:
             name = os.path.basename(sys.argv[0])
             print(f"usage: {name} <song.mid> <song.asm>")
@@ -218,13 +253,17 @@ class MidiConverter:
         for i, note in enumerate(self.notes):
             try:
                 next_note = self.notes[i + 1]
-                delay = self.round(next_note.start - note.end)
+                delay = next_note.start - note.end
             except IndexError:
                 delay = 0
 
-            note.delay = delay
-            note.full = self.round(note.length + delay)
+            note.original_length = note.length
+            note.original_delay = delay
+            note.original_full = note.length + delay
+
             note.length = self.round(note.length)
+            note.delay = self.round(delay)
+            note.full = self.round(note.length + delay)
 
             if min_delay is None or delay < min_delay and delay > 0:
                 min_delay = delay
@@ -235,7 +274,7 @@ class MidiConverter:
         actual_length = 1
         for i, note in enumerate(self.notes):
 
-            self.comment(i)
+            self.comment(f"i={i} len={note.original_length} delay={note.original_delay} full={note.original_full}")
 
             if note.delay == min_delay:
                 req_length = note.full
@@ -261,11 +300,26 @@ class MidiConverter:
                 self.dump(f"rest")
 
 
-            # print(f"i={i} pi={note.pitch} full={note.full} length={note.length} delay={note.delay}")
-
         self.comment()
-
         self.dump("MUSIC_END")
+        self.print()
+
+        self.print("; Note length histogram")
+        self.print(";")
+        hist = OrderedDict()
+        for i, note in enumerate(self.notes):
+
+            length = note.original_length
+            delay = note.original_delay
+            full = note.original_full
+
+            hist[length] = hist.get(length, 0) + 1
+
+        hist = OrderedDict(sorted(hist.items()))
+
+        for length, count in hist.items():
+            self.print(f"; {length:>6}: {'#' * count} {count}")
+
 
 if __name__ == "__main__":
     (MidiConverter()).main()

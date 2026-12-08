@@ -12,6 +12,7 @@ MIDI_CONVERTER := $(PLAYER_DIR)/util/midi-converter.py
 QUOTER         := $(PLAYER_DIR)/util/quoter.py
 LISTER         := $(PLAYER_DIR)/util/lister.py
 BIN2HEX        := $(PLAYER_DIR)/util/bin2hex.py
+CLEANUP        := $(PLAYER_DIR)/util/cleanup.py
 
 BIN_ORG        := $$2000
 HEX_ORG        := 0x2000
@@ -28,6 +29,11 @@ BUNDLE_HEXS := $(addprefix $(OUT_DIR)/,$(addsuffix .hex,$(BUNDLE_NAMES)))
 BUNDLE_SNAS := $(addprefix $(OUT_DIR)/,$(addsuffix .sna,$(BUNDLE_NAMES)))
 
 all: $(BUNDLE_BINS) $(BUNDLE_HEXS) $(BUNDLE_SNAS)
+	@$(CLEANUP) \
+		> /dev/null \
+		$(MIDI_DIR) \
+		$(OUT_DIR) \
+		$(TMP_DIR)
 
 define BUNDLE_RULES
 
