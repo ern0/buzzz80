@@ -1,15 +1,11 @@
 #!/bin/bash
-clear
 
-function main {
-    BASE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+BASE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+FUSE_MAC=/Applications/Fuse.app/Contents/MacOS/Fuse
 
-    launch_mac
-}
+if [ -f "$FUSE_MAC" ]; then
+    $FUSE_MAC --snapshot "$BASE/player/bin/xmas.sna"
+    exit 0
+fi
 
-function launch_mac {
-    /Applications/Fuse.app/Contents/MacOS/Fuse \
-        --snapshot "$BASE/player/bin/xmas.sna"
-}
-
-main "$@"
+echo "ERROR: Add emulator to ${BASH_SOURCE[0]}..."

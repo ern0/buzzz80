@@ -85,10 +85,13 @@ $(TMP_DIR)/target/bin/$(1).asm: \
 		>> "$$@"
 
 $(OUT_DIR)/$(1).bin: \
+			$(STRIP) \
 			$(TMP_DIR)/target/bin/$(1).asm
 	@echo building $$(@F)
 	@mkdir -p \
 		$(OUT_DIR)
+	@echo \
+		"stripping $(1).asm"
 	@$(STRIP) \
 		$(TMP_DIR)/target/bin/$(1).asm
 	@z80asm \

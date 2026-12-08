@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1040" viewBox="0 0 1440 1040" role="img" aria-labelledby="title desc">
+  <title id="title">buzzz80 build procedure</title>
+  <desc id="desc">Build flow defined by player/makefile.mk, from MIDI bundle files and assembly sources to BIN, HEX, and SNA outputs, followed by cleanup.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#536579"/></marker>
+    <style>
+      text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#172b3a}
+      .title{font-size:30px;font-weight:700}.subtitle{font-size:15px;fill:#536579}
+      .label{font-size:17px;font-weight:700}.small{font-size:14px}.tiny{font-size:12px;fill:#536579}
+      .input{fill:#eef3f8;stroke:#7e91a4;stroke-width:2}.source{fill:#e9f4ff;stroke:#4e8ac5;stroke-width:2}
+      .transform{fill:#fff4d8;stroke:#c49326;stroke-width:2}.assembly{fill:#f4edff;stroke:#8b6ab8;stroke-width:2}
+      .artifact{fill:#e8f5ec;stroke:#4e9764;stroke-width:2}.final{fill:#d8f0df;stroke:#337c49;stroke-width:2}
+      .line{fill:none;stroke:#536579;stroke-width:2.2;marker-end:url(#arrow)}
+      .aux{fill:none;stroke:#8998a8;stroke-width:1.6;stroke-dasharray:6 5;marker-end:url(#arrow)}
+      .lane{fill:#f8fafc;stroke:#dbe3eb;stroke-width:1.5}.lane-title{font-size:17px;font-weight:700;fill:#42576a}
+      .pill{fill:#fff;stroke:#cbd5df;stroke-width:1.2}
+    </style>
+  </defs>
+  <rect width="1440" height="1040" fill="#ffffff"/>
+  <text x="56" y="58" class="title">buzzz80 build procedure</text>
+  <text x="56" y="86" class="subtitle">Derived from <tspan font-weight="700">player/makefile.mk</tspan> · the default <tspan font-weight="700">all</tspan> target builds one set of outputs per MIDI bundle, then runs cleanup.</text>
+
+  <rect x="46" y="112" width="1348" height="62" rx="12" class="lane"/>
+  <text x="68" y="139" class="lane-title">Bundle discovery</text>
+  <text x="68" y="160" class="small">Each immediate subdirectory of player/midi containing *.mid defines a bundle name and its .bin, .hex, and .sna outputs.</text>
+
+  <!-- MIDI conversion lane -->
+  <rect x="46" y="196" width="1348" height="214" rx="14" class="lane"/>
+  <text x="68" y="225" class="lane-title">1 · Convert bundle MIDI files</text>
+  <rect x="88" y="260" width="252" height="94" rx="12" class="input"/>
+  <text x="214" y="294" text-anchor="middle" class="label">MIDI bundle</text>
+  <text x="214" y="321" text-anchor="middle" class="small">player/midi/&lt;bundle&gt;/*.mid</text>
+  <rect x="465" y="260" width="245" height="94" rx="12" class="transform"/>
+  <text x="587" y="294" text-anchor="middle" class="label">midi-converter.py</text>
+  <text x="587" y="321" text-anchor="middle" class="small">one conversion per .mid</text>
+  <rect x="835" y="260" width="300" height="94" rx="12" class="assembly"/>
+  <text x="985" y="294" text-anchor="middle" class="label">Generated song assembly</text>
+  <text x="985" y="321" text-anchor="middle" class="small">tmp/song/&lt;bundle&gt;/*.asm</text>
+  <path d="M340 307 H457" class="line"/><path d="M710 307 H827" class="line"/>
+  <text x="398" y="291" text-anchor="middle" class="tiny">*.mid</text>
+  <text x="768" y="291" text-anchor="middle" class="tiny">*.asm</text>
+  <rect x="1178" y="270" width="180" height="74" rx="10" class="pill"/>
+  <text x="1268" y="299" text-anchor="middle" class="small">Shared by all</text><text x="1268" y="320" text-anchor="middle" class="small">output branches</text>
+  <path d="M1135 307 H1170" class="aux"/>
+
+  <!-- BIN and HEX lane -->
+  <rect x="46" y="430" width="1348" height="246" rx="14" class="lane"/>
+  <text x="68" y="459" class="lane-title">2 · Build SCross binary and Intel HEX</text>
+  <rect x="75" y="492" width="230" height="82" rx="12" class="source"/>
+  <text x="190" y="524" text-anchor="middle" class="label">SCross start</text><text x="190" y="549" text-anchor="middle" class="small">src/scross.asm</text>
+  <rect x="75" y="586" width="230" height="65" rx="12" class="source"/>
+  <text x="190" y="613" text-anchor="middle" class="label">Player source</text><text x="190" y="636" text-anchor="middle" class="small">src/player.asm</text>
+  <rect x="405" y="518" width="286" height="100" rx="12" class="transform"/>
+  <text x="548" y="553" text-anchor="middle" class="label">Concatenate + list</text><text x="548" y="580" text-anchor="middle" class="small">append song names with lister.py</text>
+  <rect x="785" y="518" width="254" height="100" rx="12" class="assembly"/>
+  <text x="912" y="553" text-anchor="middle" class="label">BIN assembly input</text><text x="912" y="580" text-anchor="middle" class="small">tmp/target/bin/&lt;bundle&gt;.asm</text>
+  <rect x="1110" y="492" width="240" height="76" rx="12" class="transform"/>
+  <text x="1230" y="523" text-anchor="middle" class="label">strip.py</text><text x="1230" y="547" text-anchor="middle" class="small">remove unused pitch entries</text>
+  <rect x="1110" y="586" width="240" height="65" rx="12" class="final"/>
+  <text x="1230" y="613" text-anchor="middle" class="label">z80asm → .bin</text><text x="1230" y="636" text-anchor="middle" class="small">bin/&lt;bundle&gt;.bin</text>
+  <path d="M305 532 H397" class="line"/><path d="M305 618 H355 V584 H397" class="line"/>
+  <path d="M691 568 H777" class="line"/><path d="M1039 552 H1084 V530 H1102" class="line"/><path d="M1230 568 V578" class="line"/>
+  <path d="M985 354 V478 H548 V510" class="line"/>
+  <text x="733" y="474" text-anchor="middle" class="tiny">all generated song .asm files for the bundle</text>
+  <rect x="785" y="626" width="254" height="38" rx="9" class="artifact"/>
+  <text x="912" y="651" text-anchor="middle" class="small">bin2hex.py + origin 0x2000 → .hex</text>
+  <path d="M1230 651 H1070 V645 H1047" class="line"/>
+  <text x="1230" y="670" text-anchor="middle" class="tiny">bin/&lt;bundle&gt;.hex</text>
+
+  <!-- SNA lane -->
+  <rect x="46" y="696" width="1348" height="231" rx="14" class="lane"/>
+  <text x="68" y="725" class="lane-title">3 · Build Spectrum snapshot</text>
+  <rect x="75" y="758" width="230" height="74" rx="12" class="source"/>
+  <text x="190" y="787" text-anchor="middle" class="label">Spectrum start</text><text x="190" y="811" text-anchor="middle" class="small">src/spectrum.asm</text>
+  <rect x="75" y="842" width="230" height="65" rx="12" class="source"/>
+  <text x="190" y="869" text-anchor="middle" class="label">Player source</text><text x="190" y="892" text-anchor="middle" class="small">src/player.asm</text>
+  <rect x="405" y="776" width="286" height="100" rx="12" class="transform"/>
+  <text x="548" y="811" text-anchor="middle" class="label">Concatenate + metadata</text><text x="548" y="838" text-anchor="middle" class="small">lister.py · quoter.py · stat.py</text>
+  <rect x="785" y="776" width="254" height="100" rx="12" class="assembly"/>
+  <text x="912" y="811" text-anchor="middle" class="label">SNA assembly input</text><text x="912" y="838" text-anchor="middle" class="small">tmp/target/sna/&lt;bundle&gt;.asm</text>
+  <rect x="1110" y="776" width="240" height="100" rx="12" class="transform"/>
+  <text x="1230" y="808" text-anchor="middle" class="label">z80asm → binary</text><text x="1230" y="833" text-anchor="middle" class="small">temporary .bin</text><text x="1230" y="856" text-anchor="middle" class="small">origin configured in builder</text>
+  <rect x="1110" y="884" width="240" height="34" rx="9" class="final"/>
+  <text x="1230" y="907" text-anchor="middle" class="small">sna-builder.py → .sna (0x8000, SP 0xFF40)</text>
+  <path d="M305 795 H397" class="line"/><path d="M305 874 H355 V842 H397" class="line"/>
+  <path d="M691 826 H777" class="line"/><path d="M1039 826 H1102" class="line"/><path d="M1230 876 V878" class="line"/>
+  <path d="M985 354 V742 H548 V768" class="line"/>
+  <text x="730" y="739" text-anchor="middle" class="tiny">all generated song .asm files for the bundle</text>
+
+  <!-- Finalization -->
+  <rect x="46" y="946" width="1348" height="70" rx="14" class="lane"/>
+  <rect x="80" y="961" width="225" height="42" rx="10" class="final"/>
+  <text x="192" y="988" text-anchor="middle" class="label">all: .bin + .hex + .sna</text>
+  <path d="M1230 651 V934 H305 V982" class="aux"/>
+  <path d="M1230 918 V934" class="aux"/>
+  <rect x="490" y="961" width="290" height="42" rx="10" class="transform"/>
+  <text x="635" y="988" text-anchor="middle" class="label">cleanup.py after all outputs</text>
+  <path d="M305 982 H482" class="line"/>
+  <text x="828" y="980" class="small">Prunes stale generated files using the current MIDI bundles and songs.</text>
+  <text x="828" y="1001" class="tiny">Temporary assembly and intermediate files live under player/tmp; deliverables under player/bin.</text>
+</svg>
