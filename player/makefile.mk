@@ -13,6 +13,7 @@ QUOTER         := $(PLAYER_DIR)/util/quoter.py
 LISTER         := $(PLAYER_DIR)/util/lister.py
 BIN2HEX        := $(PLAYER_DIR)/util/bin2hex.py
 CLEANUP        := $(PLAYER_DIR)/util/cleanup.py
+STAT           := $(PLAYER_DIR)/util/stat.py
 
 BIN_ORG        := $$2000
 HEX_ORG        := 0x2000
@@ -65,6 +66,9 @@ $(TMP_DIR)/target/sna/$(1).asm: \
 	@echo \
 		'\tdb 0' \
 		>> "$$@"
+	@$(STAT) \
+		$(TMP_DIR)/song \
+		$1
 
 $(TMP_DIR)/target/bin/$(1).asm: \
 			$(SCROSS_START) $(PLAYER_SRC) \
@@ -87,6 +91,7 @@ $(OUT_DIR)/$(1).bin: \
 	@z80asm \
 		-i $(TMP_DIR)/target/bin/$(1).asm \
 		-o $(OUT_DIR)/$(1).bin
+	@echo built $(1).bin: `cat $(OUT_DIR)/$(1).bin | wc -c`
 
 $(OUT_DIR)/$(1).hex: \
 			$(OUT_DIR)/$(1).bin

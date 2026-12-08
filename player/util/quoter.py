@@ -28,7 +28,7 @@ def main():
     i = 1
     filenames = sys.stdin.read().split()
     for filename in filenames:
-        if i > 15:
+        if i > 16:
             name = os.path.basename(sys.argv[0])
             sys.stderr.write(f"{name}: *** ERROR *** Too many files in bundle\n")
             exit(1)

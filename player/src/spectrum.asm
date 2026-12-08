@@ -9,7 +9,7 @@ start:
         call print_message
 
         ld   a,songcount
-        cp   a,1
+        cp   1
         jp   nz,menu
 
         ld   hl,(songlist + 2)

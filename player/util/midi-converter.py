@@ -274,7 +274,7 @@ class MidiConverter:
         actual_length = 1
         for i, note in enumerate(self.notes):
 
-            self.comment(f"i={i} len={note.original_length} delay={note.original_delay} full={note.original_full}")
+            self.comment(i)
 
             if note.delay == min_delay:
                 req_length = note.full
@@ -282,6 +282,11 @@ class MidiConverter:
             else:
                 req_length = note.length
                 req_stac = 0
+
+            while req_length > 120:
+                self.dump("SET_DELAY + 120")
+                req_length -= 120
+                self.dump(f"{note.pitch + pitch_correction} + stac0")
 
             if actual_length != req_length:
                 self.dump(f"SET_DELAY + {req_length}")
@@ -291,7 +296,7 @@ class MidiConverter:
 
             if req_stac == 0 and note.delay != 0:
                 if note.delay != actual_length:
-                    if note.delay > 120:
+                    while note.delay > 120:
                         self.dump("SET_DELAY + 120")
                         note.delay -= 120
                     self.dump(f"SET_DELAY + {note.delay}")
