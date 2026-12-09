@@ -222,10 +222,21 @@ class MidiConverter:
     def render_data(self, text):
         self.render(f"\tdb {text}")
 
+    def render_comm(self, text = ""):
+        self.render(self.comment(text))
+
+    def comment(self, text = ""):
+
+        if text !="":
+            text += " "
+        sepa = "-" * (64 - len(str(text)))
+        line = f"; {text}{sepa}"
+
+        return line
+
     def render_comment(self, text = ""):
 
-        sepa = "-" * (64 - len(str(text)))
-        line = f"; {text} {sepa}"
+        line = self.comment(text)
 
         index = len(self.song_data)
         self.comment_data[index] = line
@@ -299,13 +310,7 @@ class MidiConverter:
         while note_index < len(self.notes):
             note = self.notes[note_index]
 
-            self.render_comment(note_index)
-
-            # if note_index in self.arranged_loops:
-                # loop = self.arranged_loops[note_index]
-                # self.comment(f"loop base={loop.base_index} end={loop.end_index}")
-                # note_index = loop.end_index
-                # continue
+            self.render_comment(f"---- note_index = {note_index}")
 
             if note.delay == self.min_delay:
                 req_length = note.full
@@ -339,18 +344,18 @@ class MidiConverter:
 
             note_index += 1
 
+        self.render_comment()
         self.add_song_data("MUSIC_END")
 
     def find_loops(self):
 
-        self.debug = True
+        self.debug = False
 
         if self.debug:
             self.find_loops_collect()
         else:
             self.find_loops_collect()
 
-        self.debug = True
         self.find_loops_select()
         self.arrange_selected_loops()
 
@@ -367,6 +372,8 @@ class MidiConverter:
 
     def find_loops_collect(self, unit_size_limit=None, base_start=None, base_end=None):
 
+        self.loops = []
+
         total_count = len(self.song_data)
         if self.debug:
             print(f"total_count: {total_count}")
@@ -377,8 +384,6 @@ class MidiConverter:
             base_start = 0
         if base_end is None:
             base_end = total_count
-
-        self.loops = []
 
         if self.debug:
             print_index = 0
@@ -445,6 +450,9 @@ class MidiConverter:
 
     def find_loops_select(self):
 
+        if len(self.loops) == 0:
+            return 0
+
         if self.debug:
             for loop in self.loops:
                 print(loop)
@@ -489,6 +497,10 @@ class MidiConverter:
     def arrange_selected_loops(self):
 
         self.arranged_loops = {}
+
+        if len(self.loops) == 0:
+            return
+
         for loop in self.loops:
             self.arranged_loops[loop.loop_index] = loop
 
@@ -497,14 +509,28 @@ class MidiConverter:
         self.render_label()
         self.render_comment()
 
-        for index in range(len(self.song_data)):
+        index = 0
+        while index < len(self.song_data):
 
             if index in self.comment_data:
                 line = self.comment_data[index]
                 self.render(line)
 
+            if index in self.arranged_loops:
+                loop = self.arranged_loops[index]
+                self.render_comm("---- loop")
+                self.render_data(f"MUSIC_LOOP ; loop_index={loop.base_index} count={loop.loop_count} skip={loop.end_index} gain={loop.gain}")
+                self.render_data(f"(({loop.loop_count} -2) * 16) + ({loop.loop_distance} -1)")
+                index = loop.end_index
+                self.render_comm()
+                continue
+
+            self.render(f"\t; data_index = {index}")
+
             data = self.song_data[index]
             self.render_data(data)
+
+            index += 1
 
         self.render()
 
@@ -525,7 +551,6 @@ class MidiConverter:
 
         for length, count in hist.items():
             self.render(f"; {length:>6}: {'#' * count} {count}")
-
 
 if __name__ == "__main__":
     (MidiConverter()).main()
