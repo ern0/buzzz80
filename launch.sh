@@ -3,8 +3,14 @@
 BASE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 FUSE_MAC=/Applications/Fuse.app/Contents/MacOS/Fuse
 
+SELECT=dev
+
 if [ -f "$FUSE_MAC" ]; then
-    $FUSE_MAC --snapshot "$BASE/player/bin/dev.sna"
+    if [ -z "$SELECT" ]; then
+        $FUSE_MAC --snapshot `ls -tA -- $BASE/player/bin/*.sna | head -n 1`
+    else
+        $FUSE_MAC --snapshot $BASE/player/bin/$SELECT.sna
+    fi
     exit 0
 fi
 

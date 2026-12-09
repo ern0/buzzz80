@@ -19,6 +19,10 @@ def sepa(name):
 
 def main():
 
+    if len(sys.argv) < 2:
+        print("Quotes filenames and makes db data, adds arg1 as title")
+        sys.exit(1)
+
     name = os.path.basename(sys.argv[1]).replace(".asm","")
 
     line()
@@ -36,6 +40,9 @@ def main():
         idx = stem.find('-', 0, 4)
         if idx != -1:
             stem = stem[idx + 1:]
+
+        stem = stem[:29]
+        stem = stem.replace("_long", "")  # songs exceed ringtone length are marked with "_long"
 
         if len(filenames) == 1:
             line(stem, True)

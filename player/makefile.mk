@@ -47,13 +47,18 @@ $(TMP_DIR)/song/$(1)/%.asm: \
 	@$(MIDI_CONVERTER) $$< $$@
 
 $(TMP_DIR)/target/sna/$(1).asm: \
-			$(SPECTRUM_START) $(PLAYER_SRC) \
+			$(SPECTRUM_START) \
+			$(PLAYER_SRC) \
+			$(LISTER) \
+			$(QUOTER) \
 			$(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))
 	@echo concatenating sna/$$(@F)
 	@mkdir -p \
         $$(@D)
 	@cat \
-        $$^ \
+		$(SPECTRUM_START) \
+		$(PLAYER_SRC) \
+        $(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid)) \
         > "$$@"
 	@echo $(notdir $(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))) \
 		| $(LISTER) \
@@ -72,13 +77,17 @@ $(TMP_DIR)/target/sna/$(1).asm: \
 		$1
 
 $(TMP_DIR)/target/bin/$(1).asm: \
-			$(SCROSS_START) $(PLAYER_SRC) \
+			$(SCROSS_START) \
+			$(PLAYER_SRC) \
+			$(LISTER) \
 			$(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))
 	@echo concatenating bin/$$(@F)
 	@mkdir -p \
 		$$(@D)
 	@cat \
-        $$^ \
+        $(SCROSS_START) \
+		$(PLAYER_SRC) \
+		$(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid)) \
         > "$$@"
 	@echo $(notdir $(patsubst $(MIDI_DIR)/$(1)/%.mid, $(TMP_DIR)/song/$(1)/%.asm, $(wildcard $(MIDI_DIR)/$(1)/*.mid))) \
 		| $(LISTER) \
