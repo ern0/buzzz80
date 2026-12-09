@@ -40,6 +40,15 @@ class RawNote:
             length = 1
         return Note(pitch=self.pitch, start=start, length=length)
 
+@dataclass
+class Loop:
+    base_index: int
+    end_index: int
+    loop_index: int
+    loop_distance: int
+    loop_count: int
+    gain: int
+
 
 class MidiConverter:
 
@@ -204,19 +213,24 @@ class MidiConverter:
             on_tick = open_notes.pop(key)
             raw_notes.append(RawNote(pitch=pitch, on_tick=on_tick, off_tick=off_tick))
 
-    def print(self, text=""):
+    def add_song_data(self, text=""):
+        self.song_data.append(text)
+
+    def render(self, text=""):
         self.file.write(str(text) + "\n")
 
-    def data(self, text):
+    def render_data(self, text):
+        self.render(f"\tdb {text}")
 
-        self.print(f"\tdb {text}")
-
-    def comment(self, text = ""):
+    def render_comment(self, text = ""):
 
         sepa = "-" * (64 - len(str(text)))
-        self.print(f"; {text} {sepa}")
+        line = f"; {text} {sepa}"
 
-    def print_label(self):
+        index = len(self.song_data)
+        self.comment_data[index] = line
+
+    def render_label(self):
 
         label = os.path.basename(self.asm_file_name)
         label = label.replace(".asm", "")
@@ -226,7 +240,7 @@ class MidiConverter:
             label = label[idx + 1:]
         label = label.replace("-", "_")
 
-        self.file.write(f"{label}:\n")
+        self.render(f"{label}:\n")
 
     def main(self):
 
@@ -240,6 +254,8 @@ class MidiConverter:
 
         self.parse_midi()
         self.normalize()
+
+        self.collect_song_data()
 
         self.file = open(self.asm_file_name, "w")
 
@@ -269,27 +285,106 @@ class MidiConverter:
             if self.min_delay is None or delay < self.min_delay and delay > 0:
                 self.min_delay = delay
 
-    def find_loops_range(self):
+    def collect_song_data(self):
+
+        self.song_data = []
+        self.comment_data = {}
+
+        self.add_song_data("MUSIC_STAC")
+        self.add_song_data(self.min_delay)
+
+        pitch_correction = -44
+        actual_length = 1
+        note_index = 0
+        while note_index < len(self.notes):
+            note = self.notes[note_index]
+
+            self.render_comment(note_index)
+
+            # if note_index in self.arranged_loops:
+                # loop = self.arranged_loops[note_index]
+                # self.comment(f"loop base={loop.base_index} end={loop.end_index}")
+                # note_index = loop.end_index
+                # continue
+
+            if note.delay == self.min_delay:
+                req_length = note.full
+                req_stac = 1
+            else:
+                req_length = note.length
+                req_stac = 0
+
+            while req_length > 120:
+                self.add_song_data("SET_DELAY + 120")
+                req_length -= 120
+                p = note.pitch + pitch_correction
+                self.add_song_data(f"{p} + stac0  ; PITCH_INDEX_{p:02d}")
+
+            if actual_length != req_length:
+                self.add_song_data(f"SET_DELAY + {req_length}")
+                actual_length = req_length
+
+            p = note.pitch + pitch_correction
+            self.add_song_data(f"{p} + stac{req_stac}  ; PITCH_INDEX_{p:02d}")
+
+            if req_stac == 0 and note.delay != 0:
+                if note.delay != actual_length:
+                    while note.delay > 120:
+                        self.add_song_data("SET_DELAY + 120")
+                        note.delay -= 120
+                    self.add_song_data(f"SET_DELAY + {note.delay}")
+                    actual_length = note.delay
+
+                self.add_song_data(f"rest")
+
+            note_index += 1
+
+        self.add_song_data("MUSIC_END")
+
+    def find_loops(self):
 
         self.debug = True
 
-        total_count = len(self.notes)
+        if self.debug:
+            self.find_loops_collect()
+        else:
+            self.find_loops_collect()
+
+        self.debug = True
+        self.find_loops_select()
+        self.arrange_selected_loops()
+
+    def strip_data(self, text):
+
+        text = str(text)
+        if ';' in text:
+            text = text.split(';')[0]
+
+        text = text.replace(" ", "")
+        text = text.strip()
+
+        return text
+
+    def find_loops_collect(self, unit_size_limit=None, base_start=None, base_end=None):
+
+        total_count = len(self.song_data)
         if self.debug:
             print(f"total_count: {total_count}")
-            print()
-            return (0, min(20, total_count))
 
-        return (0, total_count,)
+        if unit_size_limit is None:
+            unit_size_limit = int(total_count / 2 + 1)
+        if base_start is None:
+            base_start = 0
+        if base_end is None:
+            base_end = total_count
 
-    def find_loops(self, unit_size_limit=20):
-
-        (base_start, base_end,) = self.find_loops_range()
+        self.loops = []
 
         if self.debug:
             print_index = 0
             for base_index in range(base_start, base_end):
 
-                print(f" [{base_index:02d}]{self.notes[base_index].hash()}", end="")
+                print(f" [{base_index:02d}]{self.song_data[base_index]}", end="")
                 if print_index < 4 and base_index != base_end - 1:
                     print(" -", end="")
 
@@ -297,7 +392,7 @@ class MidiConverter:
                 if print_index == 5:
                     print_index = 0
                     print()
-            if print_index == 0 or base_index == base_end - 1:
+            if print_index != 0:
                 print()
             print()
 
@@ -314,91 +409,109 @@ class MidiConverter:
                     if self.debug:
                         print(f"    -- unit_size={unit_size} base_index={base_index} check_index={check_index} --")
 
+                    match = True
                     for unit_elem_pointer in range(0, unit_size):
-                        base_elem_hash = self.notes[base_index + unit_elem_pointer].hash()
-                        check_elem_hash = self.notes[check_index + unit_elem_pointer].hash()
-                        match = base_elem_hash == check_elem_hash
+                        base_elem = self.strip_data(self.song_data[base_index + unit_elem_pointer])
+                        check_elem = self.strip_data(self.song_data[check_index + unit_elem_pointer])
+                        compare = base_elem == check_elem
                         if self.debug:
-                            print(f"       | check_index={check_index} ptr={unit_elem_pointer} [ base={base_elem_hash} check={check_elem_hash} ] match={match}")
-                        if not match:
-                            result = "no_match"
-                            break
-                        if unit_elem_pointer < unit_size - 1:
+                            print(f"       | check_index={check_index} ptr={unit_elem_pointer} [ base=\"{base_elem}\" check=\"{check_elem}\" ] match={compare}")
+                        if not compare:
                             match = False
-                            result = "partial_match"
                             break
 
                     if match:
                         streak += 1
 
-                        gain = streak * unit_size - 2  # loop instruction size is 2
-                        loop_point = base_index + unit_size
-                        loop_count = streak + 1
+                        end_index = check_index + unit_size
+                        loop_index = base_index + unit_size
                         loop_distance = unit_size
+                        loop_count = streak + 1
+                        gain = streak * unit_size - 2  # loop instruction size is 2
 
                         if gain > 0:
-                            print(f"    LOOP: loop_point={loop_point} loop_distance={loop_distance} loop_count={loop_count} gain={gain}")
+                            loop = Loop(base_index, end_index, loop_index, loop_distance, loop_count, gain)
+                            self.loops.append(loop)
+                            if self.debug:
+                                print(f"    LOOP: loop_index={loop_index} loop_distance={loop_distance} loop_count={loop_count} gain={gain}")
                         else:
-                            print(f"       * unit_size={unit_size} base_index={base_index} check_index={check_index} streak={streak} gain={gain}")
+                            if self.debug:
+                                print(f"       * unit_size={unit_size} base_index={base_index} check_index={check_index} streak={streak} gain={gain}")
 
                     else:
                         if self.debug:
-                            print(f"       * unit_size={unit_size} base_index={base_index} check_index={check_index} match={result}")
+                            print(f"       * unit_size={unit_size} base_index={base_index} check_index={check_index} match={match}")
                         break
 
+    def find_loops_select(self):
+
+        if self.debug:
+            for loop in self.loops:
+                print(loop)
+            print("--")
+
+        n = max(loop.end_index for loop in self.loops)
+
+        by_end = {}
+        for loop in self.loops:
+            by_end.setdefault(loop.end_index, []).append(loop)
+
+        best = [0] * (n + 1)        # best[i] = max total gain using notes [0, i)
+        choice = [None] * (n + 1)   # loop ending at i that improved best[i], if any
+
+        for i in range(1, n + 1):
+            best[i] = best[i - 1]
+            for loop in by_end.get(i, ()):
+                value = best[loop.base_index] + loop.gain
+                if value > best[i]:
+                    best[i] = value
+                    choice[i] = loop
+
+        selected = []
+        i = n
+        while i > 0:
+            loop = choice[i]
+            if loop is None:
+                i -= 1
+            else:
+                selected.append(loop)
+                i = loop.base_index
+        selected.reverse()
+
+        if self.debug:
+            print(f"selected {len(selected)} of {len(self.loops)} loops, total gain {best[n]}")
+            for loop in selected:
+                print(loop)
+
+        self.loops = selected
+        return best[n]
+
+    def arrange_selected_loops(self):
+
+        self.arranged_loops = {}
+        for loop in self.loops:
+            self.arranged_loops[loop.loop_index] = loop
 
     def render_song_data(self):
 
-        self.print_label()
-        self.comment()
+        self.render_label()
+        self.render_comment()
 
-        self.data("MUSIC_STAC"),
-        self.data(self.min_delay)
+        for index in range(len(self.song_data)):
 
-        pitch_correction = -44
-        actual_length = 1
-        for i, note in enumerate(self.notes):
+            if index in self.comment_data:
+                line = self.comment_data[index]
+                self.render(line)
 
-            self.comment(i)
+            data = self.song_data[index]
+            self.render_data(data)
 
-            if note.delay == self.min_delay:
-                req_length = note.full
-                req_stac = 1
-            else:
-                req_length = note.length
-                req_stac = 0
-
-            while req_length > 120:
-                self.data("SET_DELAY + 120")
-                req_length -= 120
-                p = note.pitch + pitch_correction
-                self.data(f"{p} + stac0  ; PITCH_INDEX_{p:02d}")
-
-            if actual_length != req_length:
-                self.data(f"SET_DELAY + {req_length}")
-                actual_length = req_length
-
-            p = note.pitch + pitch_correction
-            self.data(f"{p} + stac{req_stac}  ; PITCH_INDEX_{p:02d}")
-
-            if req_stac == 0 and note.delay != 0:
-                if note.delay != actual_length:
-                    while note.delay > 120:
-                        self.data("SET_DELAY + 120")
-                        note.delay -= 120
-                    self.data(f"SET_DELAY + {note.delay}")
-                    actual_length = note.delay
-
-                self.data(f"rest")
-
-        self.comment()
-        self.data("MUSIC_END")
-        self.print()
+        self.render()
 
     def render_histogram(self):
 
-        self.print("; Note length histogram")
-        self.print(";")
+        self.render("; Note length histogram (loops expanded)")
+        self.render(";")
         hist = OrderedDict()
         for i, note in enumerate(self.notes):
 
@@ -411,7 +524,7 @@ class MidiConverter:
         hist = OrderedDict(sorted(hist.items()))
 
         for length, count in hist.items():
-            self.print(f"; {length:>6}: {'#' * count} {count}")
+            self.render(f"; {length:>6}: {'#' * count} {count}")
 
 
 if __name__ == "__main__":
