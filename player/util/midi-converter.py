@@ -269,54 +269,82 @@ class MidiConverter:
             if self.min_delay is None or delay < self.min_delay and delay > 0:
                 self.min_delay = delay
 
-    def find_loops(self, unit_size_limit=5):
+    def find_loops_range(self):
+
+        self.debug = True
 
         total_count = len(self.notes)
-        total_count = 25 ######
+        if self.debug:
+            print(f"total_count: {total_count}")
+            print()
+            return (0, min(20, total_count))
 
-        print(f"total_count: {total_count}")
+        return (0, total_count,)
 
-        for base_index in range(0, total_count):
-            remaining = total_count - base_index
-            # print(f"base_index={base_index} remaining={remaining}")
-            if remaining == 0:
-                break
+    def find_loops(self, unit_size_limit=20):
 
-            for unit_size in range(1, unit_size_limit):
-                # print(f"base_index={base_index} unit_size={unit_size}")
-                if base_index + unit_size + unit_size >= total_count:
-                    break
+        (base_start, base_end,) = self.find_loops_range()
+
+        if self.debug:
+            print_index = 0
+            for base_index in range(base_start, base_end):
+
+                print(f" [{base_index:02d}]{self.notes[base_index].hash()}", end="")
+                if print_index < 4 and base_index != base_end - 1:
+                    print(" -", end="")
+
+                print_index += 1
+                if print_index == 5:
+                    print_index = 0
+                    print()
+            if print_index == 0 or base_index == base_end - 1:
+                print()
+            print()
+
+        for unit_size in range(1, min(unit_size_limit + 1, int((base_end - base_start) / 2 + 1))):
+            if self.debug:
+                print(f"######## unit_size={unit_size} ########")
+
+            for base_index in range(base_start, base_end - unit_size - unit_size + 1):
+                if self.debug:
+                    print(f"  ==== unit_size={unit_size} base_index={base_index} ====")
 
                 streak = 0
-                for check_index in range(base_index + unit_size, total_count - unit_size + 1, unit_size):
-                    # print(f"base_index={base_index} unit_size={unit_size} check_index={check_index}")
+                for check_index in range(base_index + unit_size, base_end - unit_size + 1, unit_size):
+                    if self.debug:
+                        print(f"    -- unit_size={unit_size} base_index={base_index} check_index={check_index} --")
 
                     for unit_elem_pointer in range(0, unit_size):
                         base_elem_hash = self.notes[base_index + unit_elem_pointer].hash()
                         check_elem_hash = self.notes[check_index + unit_elem_pointer].hash()
                         match = base_elem_hash == check_elem_hash
-                        # print(f"base_index={base_index} unit_size={unit_size} check_index={check_index} ptr={unit_elem_pointer} base={base_elem_hash} check={check_elem_hash} match={match}")
+                        if self.debug:
+                            print(f"       | check_index={check_index} ptr={unit_elem_pointer} [ base={base_elem_hash} check={check_elem_hash} ] match={match}")
                         if not match:
+                            result = "no_match"
                             break
                         if unit_elem_pointer < unit_size - 1:
                             match = False
+                            result = "partial_match"
                             break
-                    # print(f"base_index={base_index} unit_size={unit_size} check_index={check_index} match={match}")
 
                     if match:
                         streak += 1
-                        if check_index + unit_size < total_count:
-                            continue
 
-                    # print(f"base_index={base_index} unit_size={unit_size} check_index={check_index} ptr={unit_elem_pointer} base={base_elem_hash} check={check_elem_hash} streak={streak}")
-                    break
-                gain = streak * unit_size - 2  # loop instruction size is 2
-                if gain <= 0:
-                    continue
+                        gain = streak * unit_size - 2  # loop instruction size is 2
+                        loop_point = base_index + unit_size
+                        loop_count = streak + 1
+                        loop_distance = unit_size
 
-                print(f"base_index={base_index} unit_size={unit_size} streak={streak} gain={gain}")
+                        if gain > 0:
+                            print(f"    LOOP: loop_point={loop_point} loop_distance={loop_distance} loop_count={loop_count} gain={gain}")
+                        else:
+                            print(f"       * unit_size={unit_size} base_index={base_index} check_index={check_index} streak={streak} gain={gain}")
 
-
+                    else:
+                        if self.debug:
+                            print(f"       * unit_size={unit_size} base_index={base_index} check_index={check_index} match={result}")
+                        break
 
 
     def render_song_data(self):
