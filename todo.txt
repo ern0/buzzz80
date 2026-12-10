@@ -1,5 +1,3 @@
-- A MUSIC_LOOP body hossza max. 16 bájt (alsó nibble + 1).
-- A MUSIC_LOOP menetszáma max. 17 (felső nibble + 2).
 - Hosszú szünetekkel baj van:
   - TenSharp-You
   - VanHalen-Jump

@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from collections import OrderedDict
 
 TEMPO_SCALE_ADJUSTMENT = 0.1
+LOOP_MAX_PASSES = 17
+LOOP_MAX_BODY_SIZE = 16
 
 @dataclass
 class Note:
@@ -380,6 +382,9 @@ class MidiConverter:
 
         if unit_size_limit is None:
             unit_size_limit = int(total_count / 2 + 1)
+        # MUSIC_LOOP packs (passes - 2) and (body bytes - 1) into
+        # separate nibbles, so only 2..17 passes and 1..16 bytes fit.
+        unit_size_limit = min(unit_size_limit, LOOP_MAX_BODY_SIZE)
         if base_start is None:
             base_start = 0
         if base_end is None:
@@ -434,7 +439,7 @@ class MidiConverter:
                         loop_count = streak + 1
                         gain = streak * unit_size - 2  # loop instruction size is 2
 
-                        if gain > 0:
+                        if gain > 0 and loop_count <= LOOP_MAX_PASSES:
                             loop = Loop(base_index, end_index, loop_index, loop_distance, loop_count, gain)
                             self.loops.append(loop)
                             if self.debug:
