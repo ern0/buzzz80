@@ -41,8 +41,11 @@ def main():
         if idx != -1:
             stem = stem[idx + 1:]
 
+        # songs with Nokia 6110 or non-ringone length are marked with these postfixes
+        stem = stem.replace("_6110", "")
+        stem = stem.replace("_long", "")
+
         stem = stem[:29]
-        stem = stem.replace("_long", "")  # songs exceed ringtone length are marked with "_long"
 
         if len(filenames) == 1:
             line(stem, True)

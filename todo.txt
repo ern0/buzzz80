@@ -1,3 +1,4 @@
 - Hosszú szünetekkel baj van:
   - TenSharp-You
   - VanHalen-Jump
+  - Kraftwerk-TourDeFrance
