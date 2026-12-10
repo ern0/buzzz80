@@ -3,7 +3,7 @@
 BASE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 FUSE_MAC=/Applications/Fuse.app/Contents/MacOS/Fuse
 
-SELECT=dev
+SELECT=int2
 
 if [ -f "$FUSE_MAC" ]; then
     if [ -z "$SELECT" ]; then

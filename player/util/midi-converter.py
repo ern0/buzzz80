@@ -336,14 +336,27 @@ class MidiConverter:
             self.add_song_data(f"{p} + stac{req_stac}  ; PITCH_INDEX_{p:02d}")
 
             if req_stac == 0 and note.delay != 0:
-                if note.delay != actual_length:
-                    while note.delay > 120:
-                        self.add_song_data("SET_DELAY + 120")
-                        note.delay -= 120
+
+                if note.delay == actual_length:
+                    self.add_song_data(f"rest")
+
+                elif note.delay <= 120:
                     self.add_song_data(f"SET_DELAY + {note.delay}")
                     actual_length = note.delay
+                    self.add_song_data(f"rest")
 
-                self.add_song_data(f"rest")
+                else:
+                    self.add_song_data("SET_DELAY + 120")
+                    actual_length = note.length
+
+                    while note.delay >= 120:
+                        self.add_song_data(f"rest")
+                        note.delay -= 120
+
+                    if note.delay != 0:
+                        self.add_song_data(f"SET_DELAY + {note.delay}")
+                        actual_length = note.length
+                        self.add_song_data(f"rest")
 
             note_index += 1
 
