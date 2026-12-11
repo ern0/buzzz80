@@ -30,9 +30,11 @@ BUNDLE_BINS := $(addprefix $(OUT_DIR)/,$(addsuffix .bin,$(BUNDLE_NAMES)))
 BUNDLE_HEXS := $(addprefix $(OUT_DIR)/,$(addsuffix .hex,$(BUNDLE_NAMES)))
 BUNDLE_SNAS := $(addprefix $(OUT_DIR)/,$(addsuffix .sna,$(BUNDLE_NAMES)))
 
-all: $(BUNDLE_BINS) $(BUNDLE_HEXS) $(BUNDLE_SNAS)
+# Running “clean” in parallel is safe: it won't delete anything created by other rules
+all: clean $(BUNDLE_BINS) $(BUNDLE_HEXS) $(BUNDLE_SNAS)
+
+clean:
 	@$(CLEANUP) \
-		> /dev/null \
 		$(MIDI_DIR) \
 		$(OUT_DIR) \
 		$(TMP_DIR)
